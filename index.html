@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; form-action 'none'">
+<title>ヨテイツナグ｜月間・年間行事予定が自動でそろう</title>
+<meta name="description" content="年度・学期・休業日・定例行事と行事を一度入れるだけで、月間行事予定と年間行事予定（授業日数つき）が自動でそろう先生のアプリ。連動するExcelスプレッドシートも書き出せます。データは端末の中だけ。">
+<meta name="theme-color" content="#0e9f8a">
+<meta property="og:title" content="ヨテイツナグ｜月間・年間行事予定が自動でそろう">
+<meta property="og:type" content="website">
+<meta property="og:description" content="一度入れた行事が、月間予定・年間予定・授業日数に自動で反映。印刷・連動Excel・カレンダー書き出しも。">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ヨテイツナグ">
+<style id="pagecss">@page{size:A4 portrait;margin:8mm}</style>
+<style>
+:root{
+  --bg:#f2f6f5; --card:#fff; --text:#1f2a28; --muted:#6b7a77; --line:#dfe8e6; --line2:#b9c8c5;
+  --a:#0e9f8a; --a2:#0a7768; --a3:#dcf3ee; --r:#e0453a; --b:#2f6fd6; --o:#f08a24;
+  --sat:#eaf2ff; --sun:#ffecec; --off:#eceff1;
+  --shadow:0 6px 24px rgba(20,60,55,.08); --rad:18px;
+  --font:ui-rounded,"Hiragino Maru Gothic ProN","Hiragino Sans","Zen Maru Gothic","Yu Gothic UI","Meiryo",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1514;--card:#18201f;--text:#e5eeec;--muted:#98a8a5;--line:#2a3533;--line2:#44524f;--a3:#163a34;--sat:#1b2638;--sun:#3a1f22;--off:#262c2e;--shadow:0 6px 24px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);font-size:15px;line-height:1.55}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.wrap{max-width:1400px;margin:0 auto;padding:10px 14px calc(60px + env(safe-area-inset-bottom))}
+header.top{display:flex;align-items:center;gap:10px;padding:6px 2px 10px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:21px;cursor:pointer}
+.logo svg{width:40px;height:40px;flex:none}
+.logo small{display:block;font-size:11.5px;color:var(--muted);font-weight:700}
+.hdr-r{margin-left:auto;display:flex;align-items:center;gap:10px}
+.fysel{border:2px solid var(--line);border-radius:12px;padding:7px 10px;background:var(--card);font-weight:800}
+nav.tabs{display:flex;gap:6px;margin:0 0 14px;overflow-x:auto;padding-bottom:2px}
+nav.tabs button{flex:none;padding:9px 15px;border-radius:999px;font-weight:800;background:var(--card);border:2px solid var(--line);color:var(--muted)}
+nav.tabs button.on{background:var(--a);border-color:var(--a);color:#fff}
+nav.tabs button b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--a3);color:var(--a2);font-size:12px;margin-right:5px}
+nav.tabs button.on b{background:#fff;color:var(--a2)}
+.card{background:var(--card);border-radius:var(--rad);box-shadow:var(--shadow);padding:16px 18px;margin:0 0 14px;border:1px solid var(--line)}
+.card h2{font-size:17px;margin:0 0 10px;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap}
+.card h2 .sub{font-size:12.5px;color:var(--muted);font-weight:700}
+.card h2 .r{margin-left:auto}
+.muted{color:var(--muted)}.small{font-size:13px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lbl{font-weight:800;font-size:13.5px;margin:14px 0 6px}
+.lbl:first-child{margin-top:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:999px;font-weight:800;background:var(--a3);color:var(--a2);white-space:nowrap;transition:transform .12s}
+.btn:active{transform:scale(.96)}
+.btn.main{background:var(--a);color:#fff;box-shadow:0 8px 20px rgba(14,159,138,.28)}
+.btn.ghost{background:transparent;border:2px solid var(--line);color:var(--text)}
+.btn.sm{padding:6px 12px;font-size:13.5px}
+.btn.warn{background:var(--r);color:#fff}
+@media (prefers-color-scheme:dark){.btn{color:#8fe3d3}.btn.main,.btn.warn{color:#fff}}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:999px;background:var(--bg);font-size:14px;font-weight:800;border:2px solid var(--line);white-space:nowrap}
+.chip.on{background:var(--a);border-color:var(--a);color:#fff}
+.chip.sm{padding:3px 9px;font-size:12.5px}
+.seg{display:inline-flex;background:var(--bg);border-radius:12px;padding:3px;gap:2px;flex-wrap:wrap;border:1px solid var(--line)}
+.seg button{padding:6px 11px;border-radius:9px;font-weight:800;font-size:13.5px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--a2);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+@media (prefers-color-scheme:dark){.seg button.on{color:#8fe3d3}}
+.inp{border:2px solid var(--line);border-radius:11px;padding:7px 10px;background:var(--card);min-width:0}
+.inp:focus{outline:none;border-color:var(--a)}
+.w100{width:100%}.w6{width:6.5em}.w9{width:9.5em}.w12{width:13em}.w16{width:17em}
+input[type=date].inp{width:10.2em;padding:6px 6px}
+input[type=color]{width:38px;height:32px;border:2px solid var(--line);border-radius:9px;padding:1px;background:var(--card)}
+.fld{display:block;margin:0 0 10px}
+.fld>span{display:block;font-weight:800;font-size:13px;margin-bottom:4px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}
+.ck{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.ck input{width:18px;height:18px;accent-color:var(--a)}
+.prow{display:flex;gap:6px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.prow .til{color:var(--muted);font-weight:800}
+.xbtn{width:30px;height:30px;border-radius:50%;color:var(--muted);font-weight:900;flex:none}
+.xbtn:hover{background:#ffe3e7;color:var(--r)}
+.rule{border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:8px 0;background:var(--bg)}
+.note{background:var(--a3);border-radius:14px;padding:10px 14px;font-size:14px;font-weight:700;margin:0 0 12px}
+.flow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:800;font-size:13.5px}
+.flow span{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px 12px}
+.flow i{font-style:normal;color:var(--a)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+/* 行事チップ */
+.ev{display:inline-block;margin:1px 3px 1px 0;padding:0 6px 0 7px;border-radius:6px;background:color-mix(in srgb,var(--c) 13%,transparent);border-left:3px solid var(--c);font-weight:700;cursor:pointer;line-height:1.5}
+.ev small{font-weight:600;color:var(--muted);margin-left:4px}
+.ev.off{background:color-mix(in srgb,#8a949a 20%,transparent);border-left-color:#8a949a}
+.ev.rule{border-left-style:dotted}
+.hol{color:var(--r);font-weight:800;font-size:.86em;margin-right:4px}
+.sch{color:var(--b);font-weight:800;font-size:.8em}
+/* 月間 */
+.mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.mhead h3{margin:0;font-size:20px}
+.mstat{font-weight:800;font-size:13.5px;background:var(--a3);color:var(--a2);border-radius:999px;padding:4px 12px}
+.tblw{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+table.mt,table.yt{border-collapse:collapse;width:100%;background:var(--card)}
+.mt th,.mt td{border:1px solid var(--line);padding:3px 6px;vertical-align:middle;font-size:14px}
+.mt th{background:var(--bg);font-size:13px;position:sticky;top:0;z-index:1}
+.mt th .dot{margin-right:5px}
+.mt td.dn{width:38px;text-align:center;font-weight:800}
+.mt td.wn{width:34px;text-align:center;font-weight:800}
+.mt td.c{cursor:cell;min-width:130px;height:30px}
+.mt td.c:hover,.yt td.c:hover{outline:2px solid var(--a);outline-offset:-2px}
+tr.sat td{background:var(--sat)} tr.sat td.wn,tr.sat td.dn{color:var(--b)}
+tr.sun td{background:var(--sun)} tr.sun td.wn,tr.sun td.dn{color:var(--r)}
+tr.off td{background:var(--off)}
+tr.today td.dn{box-shadow:inset 0 0 0 3px var(--o)}
+/* 年間 */
+.yt{table-layout:fixed;min-width:1180px}
+.yt th,.yt td{border:1px solid var(--line);padding:1px 3px;font-size:11.5px;line-height:1.35;vertical-align:middle}
+.yt th{background:var(--bg);font-size:13px;padding:4px}
+.yt col.dn{width:30px}.yt col.w{width:22px}
+.yt td.dn{text-align:center;font-weight:800;background:var(--bg)}
+.yt td.w{text-align:center;font-weight:800}
+.yt td.c{cursor:cell;height:26px;overflow:hidden}
+.yt td.sat{background:var(--sat)}.yt td.w.sat{color:var(--b)}
+.yt td.sun{background:var(--sun)}.yt td.w.sun{color:var(--r)}
+.yt td.off{background:var(--off)}
+.yt td.na{background:repeating-linear-gradient(45deg,var(--bg),var(--bg) 4px,var(--line) 4px,var(--line) 5px)}
+.yt td.today{box-shadow:inset 0 0 0 2px var(--o)}
+.yt .ev{padding:0 3px 0 4px;border-left-width:2px;margin:0 2px 0 0;border-radius:4px}
+.yt tfoot td{text-align:center;font-weight:800;background:var(--bg);font-size:12.5px}
+.legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12.5px;font-weight:700;margin-top:8px;align-items:center}
+.legend i{display:inline-block;width:16px;height:12px;border-radius:3px;border:1px solid var(--line2);vertical-align:-1px;margin-right:4px}
+/* 入力一覧 */
+.elist .mon{font-weight:900;margin:14px 0 4px;color:var(--a2)}
+.erow{display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.erow .d{width:9.5em;font-weight:800;font-size:13.5px}
+.erow .n{flex:1;min-width:160px;font-weight:700}
+.badge{font-size:11.5px;font-weight:800;border-radius:6px;padding:1px 6px;background:var(--bg);border:1px solid var(--line);color:var(--muted)}
+.badge.on{background:var(--a3);color:var(--a2);border-color:transparent}
+.badge.off{background:var(--off);color:var(--text)}
+.badge.sc{background:var(--sat);color:var(--b)}
+textarea.inp{width:100%;min-height:150px;resize:vertical;line-height:1.6}
+table.pv{border-collapse:collapse;width:100%;font-size:14px;margin-top:10px}
+.pv td,.pv th{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}
+.pv tr.err td{color:var(--r)}
+/* ダイアログ */
+dialog{border:0;border-radius:20px;padding:0;max-width:min(560px,94vw);width:100%;background:var(--card);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(10,30,28,.45)}
+.dlgf{padding:18px 20px}
+.dlgf h3{margin:0 0 12px;font-size:18px}
+.dlgf .foot{display:flex;gap:8px;margin-top:16px;align-items:center}
+.dlgf .foot .sp{flex:1}
+#toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(140%);background:#1f2a28;color:#fff;padding:11px 16px;border-radius:14px;font-weight:700;font-size:14px;display:flex;gap:12px;align-items:center;transition:transform .25s;z-index:50;max-width:92vw}
+#toast.on{transform:translateX(-50%) translateY(0)}
+#toast button{color:#7ff0dc;font-weight:900}
+footer{text-align:center;margin-top:24px}
+.outg{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px}
+.outg .card{margin:0}
+.outg p{margin:4px 0 12px}
+.hide{display:none!important}
+@media (max-width:600px){#qN,#qNote{flex:1 1 100%;max-width:none!important;width:100%}.erow .d{width:auto}.wrap{padding-left:10px;padding-right:10px}.card{padding:14px 13px}}
+#print{display:none}
+@media print{
+  .app,#toast,dialog{display:none!important}
+  #print{display:block;color:#000;font-family:"Hiragino Sans","Yu Gothic","Meiryo",sans-serif}
+  body{background:#fff}
+}
+/* 印刷レイアウト */
+#print .pg{break-after:page;page-break-after:always}
+#print .pg:last-child{break-after:auto;page-break-after:auto}
+#print h1{font-size:15pt;margin:0 0 2mm;display:flex;justify-content:space-between;align-items:flex-end}
+#print h1 small{font-size:9.5pt;font-weight:600}
+#print table{border-collapse:collapse;width:100%;table-layout:fixed}
+#print th,#print td{border:.6pt solid #555;padding:.5mm 1.2mm;vertical-align:middle;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#print th{background:#eef1f3;font-size:9.5pt}
+#print .pm td{font-size:9.5pt;height:7.6mm}
+#print .pm td.dn,#print .pm td.wn{text-align:center;font-weight:700}
+#print .pm tr.sat td{background:#eaf2ff}#print .pm tr.sun td{background:#ffecec}#print .pm tr.off td{background:#ebedee}
+#print .pm tr.sat td.wn{color:#1f5fbf}#print .pm tr.sun td.wn,#print .pm tr.sun td.dn{color:#c62b20}
+#print .py td{font-size:6.6pt;line-height:1.2;height:7.6mm;overflow:hidden;padding:.2mm .6mm}
+#print .py td.dn,#print .py td.w{text-align:center;font-weight:700}
+#print .py td.sat{background:#eaf2ff}#print .py td.sun{background:#ffecec}#print .py td.off{background:#ebedee}
+#print .py td.w.sat{color:#1f5fbf}#print .py td.w.sun{color:#c62b20}
+#print .py td.na{background:#d9dcde}
+#print .py tfoot td{font-size:8pt;text-align:center;font-weight:700;height:5.5mm}
+#print .pe{font-weight:600}
+#print .pe+.pe::before{content:"・";font-weight:400}
+#print .ph{color:#c62b20;font-weight:700;margin-right:1mm}
+#print .ps{color:#1f5fbf;font-weight:700}
+#print .foot{font-size:8.5pt;margin-top:1.5mm;display:flex;gap:6mm;flex-wrap:wrap}
+#print.a4y .py{zoom:.71}
+#print.a4y .py td{height:7.4mm}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="wrap">
+  <header class="top">
+    <div class="logo" data-act="tab" data-t="month">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="8" width="56" height="52" rx="12" fill="#0e9f8a"/><rect x="4" y="8" width="56" height="16" rx="12" fill="#0a7768"/><rect x="4" y="18" width="56" height="6" fill="#0a7768"/><rect x="17" y="3" width="6" height="13" rx="3" fill="#24413c"/><rect x="41" y="3" width="6" height="13" rx="3" fill="#24413c"/><g fill="#fff"><rect x="12" y="30" width="10" height="8" rx="2"/><rect x="27" y="30" width="10" height="8" rx="2"/><rect x="42" y="30" width="10" height="8" rx="2" fill="#ffd166"/><rect x="12" y="43" width="10" height="8" rx="2"/><rect x="27" y="43" width="10" height="8" rx="2"/><rect x="42" y="43" width="10" height="8" rx="2"/></g><path d="M47 38 C47 45 40 44 32 47" stroke="#ffd166" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+      <div>ヨテイツナグ<small>一度入れると 月間・年間の行事予定に</small></div>
+    </div>
+    <div class="hdr-r"><span id="saved" class="small muted"></span><select id="fySel" class="fysel" aria-label="年度"></select></div>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="main"></main>
+  <footer class="small muted">データはこの端末（ブラウザ）の中だけに保存され、どこにも送信されません。ときどき「書き出し」からバックアップを。</footer>
+</div>
+</div>
+<div id="print"></div>
+<dialog id="dlg"></dialog>
+<div id="toast"><span id="toastMsg"></span><button id="toastBtn" class="hide"></button></div>
+<datalist id="evNames"></datalist>
+
+<script>
+'use strict';
+/* ================= 基本 ================= */
+const KEY='yotei-tsunagu.v1';
+const WD=['日','月','火','水','木','金','土'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ds=(y,m,d)=>`${y}-${pad(m)}-${pad(d)}`;
+const dn=s=>{const[y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
+const nd=n=>{const t=new Date(n*864e5);return ds(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate())};
+const dowOf=s=>new Date(dn(s)*864e5).getUTCDay();
+const dim=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+const md=s=>{const[,m,d]=s.split('-').map(Number);return m+'/'+d};
+const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')&&nd(dn(s))===s;
+const uid=()=>Math.random().toString(36).slice(2,10);
+const todayS=()=>{const t=new Date();return ds(t.getFullYear(),t.getMonth()+1,t.getDate())};
+const NAMES=['着任式','始業式','入学式','離任式','終業式','修了式','卒業式','卒業式予行','身体測定','健康診断','内科検診','歯科検診','視力検査','家庭訪問','授業参観','保護者会','学級懇談会','PTA総会','学校説明会','入学説明会','遠足','校外学習','宿泊学習','修学旅行','運動会','体育祭','文化祭','学習発表会','音楽会','合唱コンクール','避難訓練','引き渡し訓練','交通安全教室','中間テスト','期末テスト','実力テスト','学力調査','漢字検定','英語検定','数学検定','個人面談','三者面談','職員会議','研究授業','校内研修','学年会','開校記念日','振替休業日','短縮授業','給食開始','給食終了','大掃除','生徒総会','児童会選挙','生徒会選挙','部活動停止','部活動再開','前期終業式','後期始業式','書き初め大会','百人一首大会','マラソン大会','球技大会','読書週間','教育実習'];
+
+/* ================= 祝日（日本） ================= */
+function jpHolidays(y){
+  const h={},add=(m,d,n)=>{h[ds(y,m,d)]=n};
+  const nthMon=(m,n)=>{const f=dowOf(ds(y,m,1));return 1+((8-f)%7)+(n-1)*7};
+  const eq=(b)=>Math.floor(b+0.242194*(y-1980)-Math.floor((y-1980)/4));
+  add(1,1,'元日');add(1,nthMon(1,2),'成人の日');add(2,11,'建国記念の日');if(y>=2020)add(2,23,'天皇誕生日');
+  add(3,eq(20.8431),'春分の日');add(4,29,'昭和の日');add(5,3,'憲法記念日');add(5,4,'みどりの日');add(5,5,'こどもの日');
+  add(7,nthMon(7,3),'海の日');add(8,11,'山の日');add(9,nthMon(9,3),'敬老の日');add(9,eq(23.2488),'秋分の日');
+  add(10,nthMon(10,2),'スポーツの日');add(11,3,'文化の日');add(11,23,'勤労感謝の日');
+  for(const k of Object.keys(h)){const n=dn(k);if(h[nd(n+2)]&&!h[nd(n+1)]&&dowOf(nd(n+1))!==0)h[nd(n+1)]='国民の休日'}
+  for(const k of Object.keys(h).sort()){if(dowOf(k)===0){let n=dn(k)+1;while(h[nd(n)])n++;h[nd(n)]='振替休日'}}
+  return h}
+
+/* ================= データ ================= */
+function fyNow(){const t=new Date();return t.getMonth()+1>=4?t.getFullYear():t.getFullYear()-1}
+function defaults(fy=fyNow()){
+  return{v:1,school:'',fy,startM:4,jpHol:'off',sdow:[1,2,3,4,5],
+    terms:[{id:uid(),name:'1学期',s:`${fy}-04-06`,e:`${fy}-07-20`},{id:uid(),name:'2学期',s:`${fy}-09-01`,e:`${fy}-12-24`},{id:uid(),name:'3学期',s:`${fy+1}-01-08`,e:`${fy+1}-03-24`}],
+    breaks:[{id:uid(),name:'春季休業',s:`${fy}-04-01`,e:`${fy}-04-05`},{id:uid(),name:'夏季休業',s:`${fy}-07-21`,e:`${fy}-08-31`},{id:uid(),name:'冬季休業',s:`${fy}-12-25`,e:`${fy+1}-01-07`},{id:uid(),name:'学年末休業',s:`${fy+1}-03-25`,e:`${fy+1}-03-31`}],
+    cats:[{id:'c1',name:'学校行事',color:'#e4572e',m:true,y:true},{id:'c2',name:'学年・児童生徒',color:'#2f7de1',m:true,y:true},{id:'c3',name:'職員・会議',color:'#8a56d6',m:true,y:false},{id:'c4',name:'PTA・地域',color:'#1f9d63',m:true,y:true}],
+    rules:[],events:[],tab:'setup',mon:-1,mode:'cat',paper:'A3'}}
+let S=defaults();
+function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1)S={...defaults(j.fy),...j}}catch(e){}}
+let saveT=0;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));const el=$('#saved');if(el){el.textContent='保存しました';clearTimeout(saveT);saveT=setTimeout(()=>el.textContent='',1600)}}catch(e){toast('保存できませんでした（ブラウザの容量や設定を確認してください）')}}
+const months=()=>Array.from({length:12},(_,i)=>{const m0=S.startM-1+i;return{y:S.fy+Math.floor(m0/12),m:m0%12+1}});
+const yearRange=()=>{const ms=months(),a=ms[0],b=ms[11];return[ds(a.y,a.m,1),ds(b.y,b.m,dim(b.y,b.m))]};
+const catOf=id=>S.cats.find(c=>c.id===id);
+const catColor=id=>id==='brk'?'#8a949a':(catOf(id)?.color||'#8a949a');
+const catName=id=>id==='brk'?'休業日':(catOf(id)?.name||S.cats[0]?.name||'');
+function shiftY(s,d){if(!s)return s;let[y,m,dd]=s.split('-').map(Number);y+=d;if(m===2&&dd===29&&dim(y,2)<29)dd=28;return ds(y,m,dd)}
+
+/* ================= 組み立て（すべての表示のもと） ================= */
+function build(){
+  const ms=months(),[Y0,Y1]=yearRange(),N0=dn(Y0),N1=dn(Y1),D={};
+  for(let n=N0;n<=N1;n++)D[nd(n)]={items:[],hol:'',off:'',sch:false};
+  if(S.jpHol!=='none'){const h={...jpHolidays(ms[0].y),...jpHolidays(ms[0].y+1)};for(const k in h)if(D[k])D[k].hol=h[k]}
+  const put=(it)=>{if(!isDate(it.s))return;const e=isDate(it.e)&&it.e>=it.s?it.e:it.s,a=Math.max(dn(it.s),N0),b=Math.min(dn(e),N1),long=dn(e)-dn(it.s)>=7;
+    for(let n=a;n<=b;n++){const k=nd(n),first=n===dn(it.s)||k.endsWith('-01');
+      D[k].items.push({...it,e,long,first,label:long?`${it.name}（〜${md(e)}）`:it.name});
+      if(it.day==='off'&&!D[k].off)D[k].off=it.name;if(it.day==='school')D[k].sch=true}};
+  S.breaks.forEach(b=>b.name&&put({kind:'brk',id:b.id,name:b.name,s:b.s,e:b.e,cat:'brk',day:'off',m:true,y:true,note:''}));
+  S.events.forEach(ev=>ev.name&&put({kind:'ev',...ev}));
+  const terms=S.terms.filter(t=>isDate(t.s)&&isDate(t.e));
+  for(const k in D){const d=D[k],w=dowOf(k);
+    const offBase=!!d.off||(d.hol&&S.jpHol==='off')||!S.sdow.includes(w);
+    const inTerm=!terms.length||terms.some(t=>k>=t.s&&k<=t.e);
+    d.w=w;d.school=d.sch||(!offBase&&inTerm);
+    d.cls=(w===0||(d.hol&&S.jpHol==='off'))?'sun':w===6?'sat':!d.school?'off':''}
+  for(const r of S.rules){if(!r.name)continue;
+    const a=Math.max(N0,isDate(r.s)?dn(r.s):N0),b=Math.min(N1,isDate(r.e)?dn(r.e):N1);
+    for(let n=a;n<=b;n++){const k=nd(n);if(D[k].w!==+r.dow)continue;
+      if(r.wk&&r.wk.length&&!r.wk.includes(Math.ceil(+k.slice(8)/7)))continue;
+      if(r.skip&&!D[k].school)continue;
+      D[k].items.push({kind:'rule',id:r.id,name:r.name,label:r.name,cat:r.cat,s:k,e:k,m:r.m,y:r.y,note:'',day:'',first:true,long:false})}}
+  const ord=id=>id==='brk'?-1:Math.max(0,S.cats.findIndex(c=>c.id===id));
+  const kOrd={brk:0,ev:1,rule:2};
+  for(const k in D)D[k].items.sort((a,b)=>ord(a.cat)-ord(b.cat)||kOrd[a.kind]-kOrd[b.kind]||(a.s<b.s?-1:1));
+  const cnt=ms.map(({y,m})=>{let c=0;for(let d=1;d<=dim(y,m);d++)if(D[ds(y,m,d)].school)c++;return c});
+  const termCnt=terms.map(t=>{let c=0;for(const k in D)if(D[k].school&&k>=t.s&&k<=t.e)c++;return{name:t.name,c}});
+  return{D,ms,cnt,termCnt,N0,N1}}
+const vis=(d,v)=>d.items.filter(it=>it[v]&&(!it.long||it.first));
+
+/* ================= 画面 ================= */
+const TABS=[['setup','初期設定'],['input','行事を入れる'],['month','月間予定'],['year','年間予定'],['out','印刷・書き出し']];
+function render(){
+  if(S.mon<0){const t=todayS(),i=months().findIndex(({y,m})=>t.startsWith(`${y}-${pad(m)}`));S.mon=i<0?0:i}
+  $('#tabs').innerHTML=TABS.map(([k,n],i)=>`<button class="${S.tab===k?'on':''}" data-act="tab" data-t="${k}"><b>${i+1}</b>${n}</button>`).join('');
+  const f=fyNow();$('#fySel').innerHTML=[...new Set([f-1,f,f+1,f+2,S.fy])].sort().map(y=>`<option value="${y}" ${y===S.fy?'selected':''}>${y}年度</option>`).join('');
+  const B=build();
+  $('#main').innerHTML=({setup:vSetup,input:vInput,month:vMonth,year:vYear,out:vOut})[S.tab](B);
+}
+const chip=(it,note=true)=>`<span class="ev${it.day==='off'?' off':''}${it.kind==='rule'?' rule':''}" data-${it.kind}="${it.id}" style="--c:${catColor(it.cat)}" title="${esc(catName(it.cat))}">${esc(it.label)}${note&&it.note?`<small>${esc(it.note)}</small>`:''}</span>`;
+
+/* ---------- ① 初期設定 ---------- */
+function vSetup(B){
+  const dt=(arr,i,k,v)=>`<input type="date" class="inp" data-arr="${arr}" data-i="${i}" data-k="${k}" value="${esc(v)}">`;
+  const total=B.cnt.reduce((a,b)=>a+b,0);
+  return`<div class="note">ここで入れた <b>年度・学期・休業日・祝日・定例行事</b> は、②で入れる行事といっしょに <b>③月間予定・④年間予定・授業日数</b> へ自動で入ります。</div>
+  <div class="card"><h2>① 学校と年度 <span class="sub">今年度の授業日数（計算）：${total}日</span></h2>
+    <div class="grid3">
+      <label class="fld"><span>学校名（印刷の見出しに出ます）</span><input class="inp w100" data-set="school" value="${esc(S.school)}" placeholder="例：〇〇市立〇〇中学校"></label>
+      <label class="fld"><span>年度</span><select class="inp w100" data-set="fy" data-num>${[...Array(7)].map((_,i)=>fyNow()-2+i).map(y=>`<option value="${y}" ${y===S.fy?'selected':''}>${y}年度</option>`).join('')}</select></label>
+      <label class="fld"><span>年度の始まりの月</span><select class="inp w100" data-set="startM" data-num>${[...Array(12)].map((_,i)=>`<option value="${i+1}" ${S.startM===i+1?'selected':''}>${i+1}月</option>`).join('')}</select></label>
+    </div>
+    <div class="lbl">授業のある曜日</div>
+    <div class="chips">${WD.map((w,i)=>`<button class="chip${S.sdow.includes(i)?' on':''}" data-act="sdow" data-i="${i}">${w}</button>`).join('')}</div>
+    <div class="lbl">日本の祝日（自動で入ります）</div>
+    <div class="seg">${[['off','祝日は休み'],['show','表示だけ（授業あり）'],['none','入れない']].map(([k,n])=>`<button class="${S.jpHol===k?'on':''}" data-act="jphol" data-v="${k}">${n}</button>`).join('')}</div>
+    <p class="small muted" style="margin:6px 0 0">海外の日本人学校などで祝日も授業がある場合は「表示だけ」に。現地の休日は下の「休業日」に足します。土曜授業・行事の日は、②で「授業日にする」を選びます。</p>
+  </div>
+  <div class="card"><h2>② 学期と長期休業・休業日 <span class="sub">授業日数の計算と、月間・年間の灰色の日に使います</span></h2>
+    <div class="lbl">学期 <span class="small muted">（期間外の日は授業日に数えません）</span></div>
+    ${S.terms.map((t,i)=>`<div class="prow"><input class="inp w9" data-arr="terms" data-i="${i}" data-k="name" value="${esc(t.name)}" placeholder="1学期">${dt('terms',i,'s',t.s)}<span class="til">〜</span>${dt('terms',i,'e',t.e)}<span class="small muted">${(B.termCnt.find(x=>x.name===t.name)||{}).c??''}日</span><button class="xbtn" data-act="del" data-arr="terms" data-i="${i}" title="消す">×</button></div>`).join('')}
+    <button class="btn sm" data-act="add" data-arr="terms">＋ 学期を足す</button>
+    <div class="lbl">長期休業・休業日 <span class="small muted">（夏季休業・開校記念日・現地の休日など）</span></div>
+    ${S.breaks.map((t,i)=>`<div class="prow"><input class="inp w12" data-arr="breaks" data-i="${i}" data-k="name" value="${esc(t.name)}" placeholder="夏季休業">${dt('breaks',i,'s',t.s)}<span class="til">〜</span>${dt('breaks',i,'e',t.e)}<span class="small muted">1日だけなら右は空らん</span><button class="xbtn" data-act="del" data-arr="breaks" data-i="${i}" title="消す">×</button></div>`).join('')}
+    <button class="btn sm" data-act="add" data-arr="breaks">＋ 休業日を足す</button>
+  </div>
+  <div class="card"><h2>③ 毎週・毎月の定例行事 <span class="sub">例：毎週月曜「朝会」、第1・第3水曜「職員会議」。休みの日は自動でとばします</span></h2>
+    ${S.rules.map((r,i)=>`<div class="rule"><div class="prow">
+      <input class="inp w12" data-arr="rules" data-i="${i}" data-k="name" value="${esc(r.name)}" placeholder="職員会議">
+      <select class="inp" data-arr="rules" data-i="${i}" data-k="cat">${S.cats.map(c=>`<option value="${c.id}" ${r.cat===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+      <select class="inp" data-arr="rules" data-i="${i}" data-k="dow">${WD.map((w,k)=>`<option value="${k}" ${+r.dow===k?'selected':''}>${w}曜</option>`).join('')}</select>
+      <button class="xbtn" data-act="del" data-arr="rules" data-i="${i}" title="消す" style="margin-left:auto">×</button></div>
+      <div class="prow"><span class="chips">${[0,1,2,3,4,5].map(w=>{const on=w?r.wk.includes(w):!r.wk.length;return`<button class="chip sm${on?' on':''}" data-act="rwk" data-i="${i}" data-w="${w}">${w?`第${w}`:'毎週'}</button>`}).join('')}</span></div>
+      <div class="prow small">${dt('rules',i,'s',r.s)}<span class="til">〜</span>${dt('rules',i,'e',r.e)}<span class="muted">（空らんなら年度中ずっと）</span>
+        <label class="ck"><input type="checkbox" data-arr="rules" data-i="${i}" data-k="skip" data-rr ${r.skip?'checked':''}>休みの日はとばす</label>
+        <label class="ck"><input type="checkbox" data-arr="rules" data-i="${i}" data-k="m" data-rr ${r.m?'checked':''}>月間に</label>
+        <label class="ck"><input type="checkbox" data-arr="rules" data-i="${i}" data-k="y" data-rr ${r.y?'checked':''}>年間に</label></div></div>`).join('')}
+    <button class="btn sm" data-act="addrule">＋ 定例行事を足す</button>
+  </div>
+  <div class="card"><h2>④ 区分 <span class="sub">月間予定の「列」になります。新しく入れる行事を月間・年間のどちらに載せるかの初期値も</span></h2>
+    ${S.cats.map((c,i)=>`<div class="prow"><input type="color" data-arr="cats" data-i="${i}" data-k="color" data-rr value="${esc(c.color)}"><input class="inp w12" data-arr="cats" data-i="${i}" data-k="name" data-rr value="${esc(c.name)}">
+      <label class="ck"><input type="checkbox" data-arr="cats" data-i="${i}" data-k="m" ${c.m?'checked':''}>月間に載せる</label>
+      <label class="ck"><input type="checkbox" data-arr="cats" data-i="${i}" data-k="y" ${c.y?'checked':''}>年間に載せる</label>
+      <span class="small muted">${S.events.filter(e=>e.cat===c.id).length}件</span>
+      ${S.cats.length>1?`<button class="xbtn" data-act="delcat" data-i="${i}" title="消す（行事は先頭の区分へ）">×</button>`:''}</div>`).join('')}
+    <button class="btn sm" data-act="addcat">＋ 区分を足す</button>
+  </div>
+  <div class="card"><h2>前の年度の行事を引きつぐ <span class="sub">${S.fy-1}年度に入れた行事を、${S.fy}年度へコピーします（休業日・学期は年度を変えると自動でずれます）</span></h2>
+    <div class="row"><button class="btn sm" data-act="copyprev" data-v="w">曜日をそろえてコピー（52週後）</button><button class="btn sm ghost" data-act="copyprev" data-v="d">同じ月日でコピー</button>
+    <button class="btn sm ghost" data-act="sample">サンプルの行事を入れてみる</button></div>
+  </div>`}
+
+/* ---------- ② 行事を入れる ---------- */
+let bulkPv=null,qFilter='';
+function vInput(B){
+  const [Y0,Y1]=yearRange();
+  const evs=S.events.filter(e=>(e.e||e.s)>=Y0&&e.s<=Y1&&(!qFilter||e.name.includes(qFilter))).sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:0);
+  const other=S.events.length-S.events.filter(e=>(e.e||e.s)>=Y0&&e.s<=Y1).length;
+  const c0=S.cats[0];
+  let list='',cur='';
+  for(const e of evs){const mk=e.s.slice(0,7);if(mk!==cur){cur=mk;list+=`<div class="mon">${+mk.slice(5)}月</div>`}
+    const c=catOf(e.cat);
+    list+=`<div class="erow"><span class="d">${md(e.s)}（${WD[dowOf(e.s)]}）${e.e&&e.e>e.s?`〜${md(e.e)}（${WD[dowOf(e.e)]}）`:''}</span>
+      <span class="n"><span class="dot" style="--c:${catColor(e.cat)}"></span> ${esc(e.name)} ${e.note?`<span class="small muted">${esc(e.note)}</span>`:''}</span>
+      <span class="small muted">${esc(c?c.name:'')}</span>
+      ${e.day==='off'?'<span class="badge off">休み</span>':e.day==='school'?'<span class="badge sc">授業日</span>':''}
+      <span class="badge${e.m?' on':''}">月間</span><span class="badge${e.y?' on':''}">年間</span>
+      <button class="btn sm ghost" data-act="edit" data-id="${e.id}">直す</button><button class="xbtn" data-act="delev" data-id="${e.id}" title="消す">×</button></div>`}
+  return`<div class="card"><h2>行事を入れる <span class="sub">入れたらすぐ ③月間予定・④年間予定に入ります</span></h2>
+    <div class="prow"><input type="date" class="inp" id="qS" value="${esc(qLast.s)}"><span class="til">〜</span><input type="date" class="inp" id="qE" title="何日か続く行事なら終わりの日"><span class="small muted">（何日か続くときだけ）</span></div>
+    <div class="prow"><input class="inp w16" id="qN" list="evNames" placeholder="行事名（例：入学式）" autocomplete="off" style="flex:1;max-width:420px">
+      <input class="inp w12" id="qNote" placeholder="メモ（例：5限・体育館）"></div>
+    <div class="prow"><select class="inp" id="qC">${S.cats.map(c=>`<option value="${c.id}" ${qLast.cat===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select>
+      <select class="inp" id="qD"><option value="">ふつうの日</option><option value="off">休みにする（休業日）</option><option value="school">授業日にする（土曜授業など）</option></select>
+      <label class="ck"><input type="checkbox" id="qM" ${(catOf(qLast.cat)||c0).m?'checked':''}>月間に</label>
+      <label class="ck"><input type="checkbox" id="qY" ${(catOf(qLast.cat)||c0).y?'checked':''}>年間に</label>
+      <button class="btn main" data-act="qadd">追加する</button></div>
+    <p class="small muted" style="margin:6px 0 0">③月間予定・④年間予定の表の空いているところをクリックしても、その日の行事を入れられます。</p>
+  </div>
+  <div class="card"><h2>まとめて入れる <span class="sub">昨年度の行事予定やExcelの表をそのまま貼り付けできます</span></h2>
+    <textarea class="inp" id="bulk" placeholder="1行に1つ。例：&#10;4/7 始業式・着任式&#10;4月8日(水) 入学式&#10;5/27〜5/29 修学旅行（3年）&#10;6/3 職員会議【職員・会議】&#10;7/21-8/31 夏季休業&#10;（Excelからは「日付｜行事名」や「開始日｜終了日｜行事名｜区分」の列のままコピーして貼り付け）">${esc(bulkText)}</textarea>
+    <div class="prow"><span class="small muted">区分が書いていない行は</span><select class="inp" id="bulkC">${S.cats.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select><button class="btn" data-act="bulkparse">読み取る</button></div>
+    ${bulkPv?`<table class="pv"><tr><th></th><th>日付</th><th>行事名</th><th>区分</th><th>休み</th></tr>${bulkPv.map((p,i)=>p.err?`<tr class="err"><td></td><td colspan="4">読めませんでした：${esc(p.err)}</td></tr>`:`<tr><td><input type="checkbox" data-pv="${i}" ${p.on?'checked':''}></td><td>${md(p.s)}（${WD[dowOf(p.s)]}）${p.e?`〜${md(p.e)}`:''}</td><td>${esc(p.name)}</td><td>${esc(catName(p.cat))}</td><td>${p.day==='off'?'休み':''}</td></tr>`).join('')}</table>
+      <div class="prow" style="margin-top:10px"><button class="btn main" data-act="bulkadd">チェックした ${bulkPv.filter(p=>!p.err&&p.on).length} 件を入れる</button><button class="btn ghost sm" data-act="bulkclear">やめる</button></div>`:''}
+  </div>
+  <div class="card elist"><h2>入れた行事 <span class="sub">${S.fy}年度 ${evs.length}件${other>0?`（ほかの年度 ${other}件）`:''}</span><span class="r"><input class="inp" id="qFilter" placeholder="さがす" value="${esc(qFilter)}" style="width:10em"></span></h2>
+    ${list||'<p class="muted">まだありません。上の「行事を入れる」か「まとめて入れる」から入れてください。</p>'}
+  </div>`}
+let qLast={s:'',cat:'c1'},bulkText='';
+
+/* ---------- ③ 月間予定 ---------- */
+function monthCols(){return S.mode==='one'?[{id:'*',name:'行事',color:'#0e9f8a'}]:S.cats}
+function colIdx(cols,it){if(S.mode==='one')return 0;const i=cols.findIndex(c=>c.id===it.cat);return i<0?0:i}
+function monthTable(B,mi,pr){
+  const{y,m}=B.ms[mi],cols=monthCols(),t=todayS();
+  let h=`<table class="${pr?'pm':'mt'}">${pr?`<colgroup><col style="width:9mm"><col style="width:8mm">${cols.map(()=>'<col>').join('')}</colgroup>`:''}<thead><tr><th>日</th><th>曜</th>${cols.map(c=>`<th>${pr?'':`<span class="dot" style="--c:${c.color}"></span>`}${esc(c.name)}</th>`).join('')}</tr></thead><tbody>`;
+  for(let d=1;d<=dim(y,m);d++){const k=ds(y,m,d),I=B.D[k],its=vis(I,'m');
+    h+=`<tr class="${I.cls}${!pr&&k===t?' today':''}"><td class="dn">${d}</td><td class="wn">${WD[I.w]}</td>`+cols.map((c,ci)=>{
+      const mine=its.filter(it=>colIdx(cols,it)===ci);
+      const pre=(ci===0&&I.hol?(pr?`<span class="ph">${esc(I.hol)}</span>`:`<span class="hol">${esc(I.hol)}</span>`):'')+(ci===0&&I.sch&&(I.w===0||I.w===6||I.hol)?(pr?'<span class="ps">［授業日］</span>':'<span class="sch">［授業日］</span>'):'');
+      const body=pr?mine.map(it=>`<span class="pe">${esc(it.label)}${it.note?`（${esc(it.note)}）`:''}</span>`).join(''):mine.map(it=>chip(it)).join('');
+      return pr?`<td>${pre}${body}</td>`:`<td class="c" data-act="addat" data-d="${k}" data-c="${c.id}">${pre}${body}</td>`}).join('')+'</tr>'}
+  return h+'</tbody></table>'}
+function cum(B,mi){return B.cnt.slice(0,mi+1).reduce((a,b)=>a+b,0)}
+function vMonth(B){
+  const mi=S.mon,{y,m}=B.ms[mi];
+  return`<div class="card"><div class="mhead">
+      <button class="btn sm ghost" data-act="mon" data-v="${mi-1}" ${mi?'':'disabled'}>◀</button><h3>${y}年 ${m}月</h3><button class="btn sm ghost" data-act="mon" data-v="${mi+1}" ${mi<11?'':'disabled'}>▶</button>
+      <span class="mstat">授業日数 ${B.cnt[mi]}日（累計 ${cum(B,mi)}日）</span>
+      <span class="seg" style="margin-left:auto">${[['cat','区分ごとの列'],['one','1列にまとめる']].map(([k,n])=>`<button class="${S.mode===k?'on':''}" data-act="mode" data-v="${k}">${n}</button>`).join('')}</span>
+      <button class="btn sm" data-act="printm">この月を印刷</button></div>
+    <div class="chips" style="margin-bottom:10px">${B.ms.map((x,i)=>`<button class="chip sm${i===mi?' on':''}" data-act="mon" data-v="${i}">${x.m}月</button>`).join('')}</div>
+    <div class="tblw">${monthTable(B,mi,false)}</div>
+    <div class="legend"><span><i style="background:var(--sun)"></i>日曜・祝日</span><span><i style="background:var(--sat)"></i>土曜</span><span><i style="background:var(--off)"></i>休業日・授業のない日</span><span class="muted">空いているところをクリック → その日に行事を追加／行事をクリック → 直す</span></div>
+  </div>`}
+
+/* ---------- ④ 年間予定 ---------- */
+function yearTable(B,pr){
+  const t=todayS();
+  let h=`<table class="${pr?'py':'yt'}"><colgroup><col class="dn" ${pr?'style="width:5mm"':''}>${B.ms.map(()=>`<col class="w" ${pr?'style="width:4mm"':''}><col>`).join('')}</colgroup><thead><tr><th>日</th>${B.ms.map(({y,m})=>`<th colspan="2">${m}月${m===1||(m===S.startM&&!pr)?`<small style="font-weight:600"> ${y}</small>`:''}</th>`).join('')}</tr></thead><tbody>`;
+  for(let d=1;d<=31;d++){h+=`<tr><td class="dn">${d}</td>`;
+    for(const{y,m}of B.ms){if(d>dim(y,m)){h+='<td class="na" colspan="2"></td>';continue}
+      const k=ds(y,m,d),I=B.D[k],its=vis(I,'y'),tc=!pr&&k===t?' today':'';
+      const hol=I.hol?(pr?`<span class="ph">${esc(I.hol)}</span>`:`<span class="hol">${esc(I.hol)}</span>`):'';
+      const sc=I.sch&&(I.w===0||I.w===6||I.hol)?(pr?'<span class="ps">○</span>':'<span class="sch">○</span>'):'';
+      const body=pr?its.map(it=>`<span class="pe">${esc(it.label)}</span>`).join(''):its.map(it=>chip(it,false)).join('');
+      h+=`<td class="w ${I.cls}">${WD[I.w]}</td><td class="c ${I.cls}${tc}" ${pr?'':`data-act="addat" data-d="${k}"`} title="${md(k)}（${WD[I.w]}）">${sc}${hol}${body}</td>`}
+    h+='</tr>'}
+  let run=0;
+  h+=`</tbody><tfoot><tr><td></td>${B.cnt.map(c=>`<td colspan="2">授業 ${c}日</td>`).join('')}</tr><tr><td></td>${B.cnt.map(c=>`<td colspan="2">累計 ${run+=c}</td>`).join('')}</tr></tfoot></table>`;
+  return h}
+function termLine(B){const tot=B.cnt.reduce((a,b)=>a+b,0);return B.termCnt.map(t=>`${esc(t.name)} ${t.c}日`).concat([`年間 ${tot}日`]).join('　／　')}
+function vYear(B){
+  return`<div class="card"><div class="mhead"><h3>${S.fy}年度 年間行事予定</h3><span class="mstat">授業日数　${termLine(B)}</span>
+    <span class="row" style="margin-left:auto"><span class="seg">${['A3','A4'].map(p=>`<button class="${S.paper===p?'on':''}" data-act="paper" data-v="${p}">${p}横</button>`).join('')}</span><button class="btn sm" data-act="printy">年間を印刷</button></span></div>
+    <div class="tblw">${yearTable(B,false)}</div>
+    <div class="legend"><span><i style="background:var(--sun)"></i>日曜・祝日</span><span><i style="background:var(--sat)"></i>土曜</span><span><i style="background:var(--off)"></i>休業日・授業のない日</span><span><b class="sch">○</b> 休日の授業日</span><span class="muted">年間には「年間に載せる」行事だけが入ります。空いているところをクリックで追加。</span></div>
+  </div>`}
+
+/* ---------- ⑤ 印刷・書き出し ---------- */
+function vOut(B){
+  return`<div class="outg">
+  <div class="card"><h2>連動するExcel（スプレッドシート）</h2>
+    <p class="small">「行事一覧」シートに行事を書き足すと、<b>「年間行事予定」と「4月〜3月」の月間シートが数式で自動で変わる</b>ファイルを作ります。Googleスプレッドシートにアップロードしても動きます。</p>
+    <p class="small muted">Microsoft 365・Excel 2019以降・Googleスプレッドシート用（TEXTJOIN関数を使います）。アプリで入れた行事・祝日・休業日・定例行事は最初から入っています。</p>
+    <button class="btn main" data-act="xlsx">Excelを書き出す</button></div>
+  <div class="card"><h2>印刷・PDF</h2>
+    <p class="small">PDFにするときは、印刷画面で「PDFに保存」を選びます。</p>
+    <div class="row"><button class="btn" data-act="printm">月間（${B.ms[S.mon].m}月）A4縦</button><button class="btn" data-act="printall">月間 12か月まとめて</button></div>
+    <div class="row" style="margin-top:8px"><button class="btn" data-act="printy">年間 ${S.paper}横</button><span class="seg">${['A3','A4'].map(p=>`<button class="${S.paper===p?'on':''}" data-act="paper" data-v="${p}">${p}</button>`).join('')}</span></div></div>
+  <div class="card"><h2>カレンダー・ほかのアプリへ</h2>
+    <p class="small">Googleカレンダー・iPhoneのカレンダー・Outlookに読み込める形（.ics）と、表で使えるCSVを書き出します。</p>
+    <div class="row"><button class="btn" data-act="ics">カレンダー用（.ics）</button><button class="btn" data-act="csv">CSV</button></div>
+    <label class="ck" style="margin-top:8px"><input type="checkbox" id="icsRule" checked>定例行事も入れる</label></div>
+  <div class="card"><h2>バックアップ</h2>
+    <p class="small">別のパソコンに移すときや、念のための保存に。読み込むと今のデータと入れかわります。</p>
+    <div class="row"><button class="btn" data-act="backup">バックアップを保存</button><button class="btn ghost" data-act="restore">読み込む</button><button class="btn sm warn" data-act="reset">全部消す</button></div>
+    <input type="file" id="restoreFile" accept=".json,application/json" class="hide"></div>
+  </div>`}
+
+/* ================= 操作 ================= */
+function commit(rr=true){save();if(rr)render()}
+function toast(msg,label,fn){$('#toastMsg').textContent=msg;const b=$('#toastBtn');b.classList.toggle('hide',!label);b.textContent=label||'';b.onclick=()=>{fn&&fn();$('#toast').classList.remove('on')};
+  $('#toast').classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>$('#toast').classList.remove('on'),label?5200:2600)}
+function goMonthOf(s){const i=months().findIndex(({y,m})=>s.startsWith(`${y}-${pad(m)}`));if(i>=0)S.mon=i;S.tab='month';commit();scrollTo(0,0)}
+function reflected(s,ev){const i=months().findIndex(({y,m})=>s.startsWith(`${y}-${pad(m)}`));
+  if(i<0){toast(`入れました（${S.fy}年度の外の日付です）`);return}
+  const m=months()[i].m,where=[ev.m&&`${m}月の月間予定`,ev.y&&'年間予定'].filter(Boolean).join('・');
+  toast(where?`${where}に入りました`:'入れました（月間・年間には載せない設定です）','見る',()=>goMonthOf(s))}
+function changeFy(v){const d=v-S.fy;if(!d)return;
+  S.terms.forEach(t=>{t.s=shiftY(t.s,d);t.e=shiftY(t.e,d)});S.breaks.forEach(t=>{t.s=shiftY(t.s,d);t.e=shiftY(t.e,d)});S.rules.forEach(t=>{t.s=shiftY(t.s,d);t.e=shiftY(t.e,d)});
+  S.fy=v;S.mon=-1}
+function addEvent(ev){const e={id:uid(),s:ev.s,e:ev.e&&ev.e>ev.s?ev.e:'',name:ev.name.trim(),cat:ev.cat,day:ev.day||'',m:!!ev.m,y:!!ev.y,note:(ev.note||'').trim()};S.events.push(e);return e}
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.app'))return;
+  const evEl=e.target.closest('[data-ev]');if(evEl){openEv(evEl.dataset.ev);return}
+  const ru=e.target.closest('[data-rule],[data-brk]');if(ru){S.tab='setup';commit();toast(ru.dataset.rule?'定例行事は ③ で直せます':'休業日は ② で直せます');return}
+  const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,v=b.dataset.v;
+  const A={
+    tab(){S.tab=b.dataset.t;bulkPv=null;commit();scrollTo(0,0)},
+    mon(){S.mon=Math.max(0,Math.min(11,+v));commit()},
+    mode(){S.mode=v;commit()},
+    paper(){S.paper=v;commit()},
+    jphol(){S.jpHol=v;commit()},
+    sdow(){const i=+b.dataset.i;S.sdow=S.sdow.includes(i)?S.sdow.filter(x=>x!==i):[...S.sdow,i].sort();commit()},
+    add(){const arr=b.dataset.arr;S[arr].push({id:uid(),name:'',s:'',e:''});commit()},
+    del(){const arr=b.dataset.arr,i=+b.dataset.i,it=S[arr][i];if(it.name&&!confirm(`「${it.name}」を消しますか？`))return;S[arr].splice(i,1);commit()},
+    addrule(){S.rules.push({id:uid(),name:'',cat:S.cats[0].id,dow:1,wk:[],s:'',e:'',skip:true,m:true,y:false});commit()},
+    rwk(){const r=S.rules[+b.dataset.i],w=+b.dataset.w;if(!w)r.wk=[];else r.wk=r.wk.includes(w)?r.wk.filter(x=>x!==w):[...r.wk,w].sort();commit()},
+    addcat(){const cols=['#f08a24','#d6457a','#3aa6b9','#7a8b2c','#5c6bc0'];S.cats.push({id:'c'+uid(),name:'新しい区分',color:cols[S.cats.length%cols.length],m:true,y:false});commit()},
+    delcat(){const i=+b.dataset.i,c=S.cats[i],n=S.events.filter(e=>e.cat===c.id).length;
+      if(!confirm(`区分「${c.name}」を消しますか？${n?`\nこの区分の行事 ${n}件 は「${S.cats[i?0:1].name}」へ移ります。`:''}`))return;
+      S.cats.splice(i,1);const to=S.cats[0].id;S.events.forEach(e=>{if(e.cat===c.id)e.cat=to});S.rules.forEach(r=>{if(r.cat===c.id)r.cat=to});commit()},
+    copyprev(){copyPrev(v)},
+    sample(){addSample()},
+    qadd(){quickAdd()},
+    edit(){openEv(b.dataset.id)},
+    delev(){const ev=S.events.find(x=>x.id===b.dataset.id);if(ev&&confirm(`「${ev.name}」（${md(ev.s)}）を消しますか？`)){S.events=S.events.filter(x=>x!==ev);commit()}},
+    addat(){openEv(null,{s:b.dataset.d,cat:b.dataset.c})},
+    bulkparse(){bulkText=$('#bulk').value;const c=$('#bulkC').value;bulkPv=bulkText.split(/\r?\n/).map(l=>parseLine(l,c)).filter(Boolean);if(!bulkPv.length){toast('貼り付けた文が見つかりません');bulkPv=null}render()},
+    bulkadd(){const ok=bulkPv.filter(p=>!p.err&&p.on);ok.forEach(p=>{const c=catOf(p.cat)||S.cats[0];addEvent({...p,m:c.m,y:c.y})});bulkPv=null;bulkText='';commit();toast(`${ok.length}件を入れました。月間・年間に入っています`,'月間を見る',()=>goMonthOf(ok[0]?.s||''))},
+    bulkclear(){bulkPv=null;render()},
+    printm(){printMonths([S.mon])},
+    printall(){printMonths([...Array(12).keys()])},
+    printy(){printYear()},
+    xlsx(){exportXlsx()},
+    ics(){exportIcs()},
+    csv(){exportCsv()},
+    backup(){dl(`ヨテイツナグ_${S.fy}年度_バックアップ_${todayS()}.json`,new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));toast('バックアップを保存しました（「ダウンロード」にあります）')},
+    restore(){$('#restoreFile').click()},
+    reset(){if(confirm('入れた行事・設定をすべて消して、最初の状態にもどします。よろしいですか？\n（先にバックアップを保存しておくと安心です）')){S=defaults();S.tab='setup';commit()}},
+  };
+  A[a]&&A[a]();
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='fySel'){changeFy(+t.value);commit();toast(`${S.fy}年度にしました。学期・休業日の日付も${S.fy}年度にずらしました`);return}
+  if(t.id==='restoreFile'){const f=t.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const j=JSON.parse(r.result);if(j.v!==1||!Array.isArray(j.events))throw 0;S={...defaults(j.fy),...j};commit();toast('バックアップを読み込みました')}catch(_){toast('このファイルは読み込めませんでした')}};r.readAsText(f);t.value='';return}
+  if(t.id==='qC'){const c=catOf(t.value);if(c){$('#qM').checked=c.m;$('#qY').checked=c.y}return}
+  if(t.id==='qFilter'){qFilter=t.value.trim();render();return}
+  if(t.dataset.pv!=null){bulkPv[+t.dataset.pv].on=t.checked;render();return}
+  if(t.dataset.set){let v=t.value;if('num'in t.dataset)v=+v;if(t.dataset.set==='fy')changeFy(v);else S[t.dataset.set]=v;commit(t.tagName==='SELECT');return}
+  if(t.dataset.arr){const it=S[t.dataset.arr][+t.dataset.i];let v=t.type==='checkbox'?t.checked:t.value;if(t.dataset.k==='dow')v=+v;it[t.dataset.k]=v;
+    commit(t.tagName==='SELECT'||t.type==='date'||'rr'in t.dataset);return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='qN'){e.preventDefault();quickAdd()}});
+
+function quickAdd(){
+  const s=$('#qS').value,en=$('#qE').value,name=$('#qN').value.trim();
+  if(!isDate(s)){toast('日付を入れてください');$('#qS').focus();return}
+  if(!name){toast('行事名を入れてください');$('#qN').focus();return}
+  const[a,b]=en&&en<s?[en,s]:[s,en];
+  const ev=addEvent({s:a,e:b,name,cat:$('#qC').value,day:$('#qD').value,m:$('#qM').checked,y:$('#qY').checked,note:$('#qNote').value});
+  qLast={s:a,cat:ev.cat};commit();reflected(a,ev);setTimeout(()=>$('#qN')?.focus(),30)}
+
+/* ---------- 行事ダイアログ ---------- */
+function openEv(id,pre={}){
+  const ev=id?S.events.find(x=>x.id===id):null;if(id&&!ev)return;
+  const cat=ev?ev.cat:(pre.cat&&pre.cat!=='*'&&catOf(pre.cat)?pre.cat:S.cats[0].id),c=catOf(cat)||S.cats[0];
+  const v=ev?{...ev}:{s:pre.s||'',e:'',name:'',cat,day:'',m:c.m,y:c.y,note:''};
+  const dlg=$('#dlg');
+  dlg.innerHTML=`<form class="dlgf" method="dialog"><h3>${ev?'行事を直す':`${md(v.s)}（${WD[dowOf(v.s)]}）に行事を入れる`}</h3>
+    <label class="fld"><span>行事名</span><input class="inp w100" id="dN" list="evNames" value="${esc(v.name)}" autocomplete="off" required></label>
+    <div class="prow"><input type="date" class="inp" id="dS" value="${esc(v.s)}"><span class="til">〜</span><input type="date" class="inp" id="dE" value="${esc(v.e)}"><span class="small muted">続くときだけ</span></div>
+    <div class="prow"><select class="inp" id="dC">${S.cats.map(x=>`<option value="${x.id}" ${x.id===v.cat?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+      <select class="inp" id="dD"><option value="">ふつうの日</option><option value="off" ${v.day==='off'?'selected':''}>休みにする（休業日）</option><option value="school" ${v.day==='school'?'selected':''}>授業日にする</option></select></div>
+    <div class="prow"><label class="ck"><input type="checkbox" id="dM" ${v.m?'checked':''}>月間に載せる</label><label class="ck"><input type="checkbox" id="dY" ${v.y?'checked':''}>年間に載せる</label></div>
+    <label class="fld" style="margin-top:8px"><span>メモ（月間予定に小さく出ます）</span><input class="inp w100" id="dNote" value="${esc(v.note)}" placeholder="例：5限・体育館"></label>
+    <div class="foot">${ev?'<button type="button" class="btn sm warn" id="dDel">消す</button>':''}<span class="sp"></span><button type="button" class="btn ghost" id="dCancel">やめる</button><button type="submit" class="btn main">${ev?'保存':'入れる'}</button></div></form>`;
+  dlg.querySelector('#dC').onchange=ev?null:(e=>{const x=catOf(e.target.value);if(x){$('#dM').checked=x.m;$('#dY').checked=x.y}});
+  dlg.querySelector('#dCancel').onclick=()=>dlg.close();
+  if(ev)dlg.querySelector('#dDel').onclick=()=>{if(confirm(`「${ev.name}」を消しますか？`)){S.events=S.events.filter(x=>x!==ev);dlg.close();commit()}};
+  dlg.querySelector('form').onsubmit=e=>{e.preventDefault();
+    const s=$('#dS').value,en=$('#dE').value,name=$('#dN').value.trim();if(!isDate(s)||!name){toast('日付と行事名を入れてください');return}
+    const[a,b]=en&&en<s?[en,s]:[s,en];
+    const data={s:a,e:b&&b>a?b:'',name,cat:$('#dC').value,day:$('#dD').value,m:$('#dM').checked,y:$('#dY').checked,note:$('#dNote').value.trim()};
+    if(ev){Object.assign(ev,data);dlg.close();commit();toast('直しました。月間・年間にも反映しています')}
+    else{const n=addEvent(data);dlg.close();commit();reflected(a,n)}};
+  dlg.showModal();setTimeout(()=>{if(!ev)$('#dN').focus()},30)}
+
+/* ---------- まとめ入力の読み取り ---------- */
+const DT=/^(?:(\d{4}) *[\/\-.年] *)?(\d{1,2}) *[\/\-.月] *(\d{1,2}) *日? *(?:[（(][月火水木金土日祝・ ]*[)）])?/;
+function mkDate(y,m,d){m=+m;d=+d;const Y=y?+y:(m>=S.startM?S.fy:S.fy+1);if(m<1||m>12||d<1||d>dim(Y,m))return'';return ds(Y,m,d)}
+function parseLine(line,defCat){
+  let L=line.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/／/g,'/').replace(/　/g,' ').replace(/^\s+|\s+$/g,'');
+  if(!L)return null;
+  const m=L.match(DT);if(!m)return{err:line.trim()};
+  const s=mkDate(m[1],m[2],m[3]);if(!s)return{err:line.trim()};
+  let rest=L.slice(m[0].length),e='';
+  const m2=rest.match(/^\s*(?:[〜~～\-－–―]|\t)\s*/);
+  if(m2){const r2=rest.slice(m2[0].length),m3=r2.match(DT);
+    if(m3){const x=mkDate(m3[1],m3[2],m3[3]);if(x){e=x;rest=r2.slice(m3[0].length)}}
+    else if(m2[0].trim()){const m4=r2.match(/^(\d{1,2})\s*(?:日|(?=[\s\t（(]))\s*(?:[（(][月火水木金土日祝・\s]*[)）])?/);if(m4){const x=ds(+s.slice(0,4),+s.slice(5,7),+m4[1]);if(isDate(x)){e=x;rest=r2.slice(m4[0].length)}}}}
+  const cols=rest.split('\t').map(x=>x.trim()).filter(Boolean);
+  let name=(cols[0]||'').replace(/^[\s:：、,，\-－–―〜~～]+/,'').trim(),cat=defCat;
+  const byName=n=>S.cats.find(c=>c.name===n||c.name.startsWith(n)||n.startsWith(c.name));
+  if(cols[1]){const c=byName(cols[1]);if(c)cat=c.id}
+  name=name.replace(/[【\[［]([^】\]］]+)[】\]］]/,(all,t)=>{const c=byName(t.trim());if(c){cat=c.id;return''}return all}).trim();
+  if(!name)return{err:line.trim()};
+  const day=/休業|休校|振替休|代休|夏休み|冬休み|春休み/.test(name)?'off':'';
+  return{s,e:e&&e>s?e:'',name,cat,day,on:true}}
+
+/* ---------- 前年度コピー・サンプル ---------- */
+function copyPrev(mode){
+  const p0=shiftY(yearRange()[0],-1),p1=shiftY(yearRange()[1],-1);
+  const src=S.events.filter(e=>e.s>=p0&&e.s<=p1);
+  if(!src.length){toast(`${S.fy-1}年度の行事が入っていません`);return}
+  const sh=s=>!s?'':mode==='w'?nd(dn(s)+364):shiftY(s,1);
+  let n=0;for(const e of src){const s=sh(e.s);if(S.events.some(x=>x.s===s&&x.name===e.name))continue;S.events.push({...e,id:uid(),s,e:sh(e.e)});n++}
+  commit();toast(`${n}件を${S.fy}年度へコピーしました${mode==='w'?'（曜日をそろえたので日付が1〜2日ずれます。②の一覧で確認を）':''}`)}
+function addSample(){
+  const f=S.fy,g=S.fy+1;
+  const L=[[`${f}-04-07`,'','着任式・始業式','c1'],[`${f}-04-08`,'','入学式','c1'],[`${f}-04-14`,'','身体測定','c2'],[`${f}-04-17`,'','授業参観・保護者会','c4'],[`${f}-04-21`,`${f}-04-23`,'家庭訪問','c2'],
+    [`${f}-05-15`,'','遠足','c2'],[`${f}-05-27`,`${f}-05-29`,'修学旅行（3年）','c2'],[`${f}-06-10`,'','避難訓練','c1'],[`${f}-06-24`,`${f}-06-25`,'中間テスト','c2'],[`${f}-07-17`,'','大掃除','c2'],[`${f}-07-20`,'','終業式','c1'],
+    [`${f}-09-01`,'','始業式','c1'],[`${f}-09-26`,'','運動会','c1','school'],[`${f}-09-28`,'','振替休業日','c1','off'],[`${f}-10-21`,`${f}-10-23`,'期末テスト','c2'],[`${f}-11-07`,'','学習発表会','c1','school'],[`${f}-11-09`,'','振替休業日','c1','off'],
+    [`${f}-12-09`,`${f}-12-11`,'三者面談','c2'],[`${f}-12-24`,'','終業式','c1'],[`${g}-01-08`,'','始業式','c1'],[`${g}-02-05`,'','入学説明会','c4'],[`${g}-03-10`,'','卒業式','c1'],[`${g}-03-24`,'','修了式','c1']];
+  let n=0;for(const[s,e,name,cat,day]of L){if(S.events.some(x=>x.s===s&&x.name===name))continue;const c=catOf(cat)||S.cats[0];addEvent({s,e,name,cat:c.id,day:day||'',m:c.m,y:c.y});n++}
+  if(!S.rules.some(r=>r.name==='職員会議'))S.rules.push({id:uid(),name:'職員会議',cat:(catOf('c3')||S.cats[0]).id,dow:3,wk:[1,3],s:'',e:'',skip:true,m:true,y:false});
+  commit();toast(`サンプルの行事 ${n}件と定例行事を入れました`,'月間を見る',()=>goMonthOf(`${f}-04-01`))}
+
+/* ================= 印刷 ================= */
+function head(title){return`<h1><span>${esc(title)}</span><small>${esc(S.school)}</small></h1>`}
+function printMonths(list){
+  const B=build();
+  $('#print').className='';
+  $('#print').innerHTML=list.map(i=>{const{y,m}=B.ms[i];return`<div class="pg">${head(`${y}年${m}月　行事予定`)}${monthTable(B,i,true)}<div class="foot"><span>授業日数 ${B.cnt[i]}日</span><span>累計 ${cum(B,i)}日</span></div></div>`}).join('');
+  $('#pagecss').textContent='@page{size:A4 portrait;margin:8mm}';setTimeout(()=>window.print(),60)}
+function printYear(){
+  const B=build();
+  $('#print').className=S.paper==='A4'?'a4y':'';
+  $('#print').innerHTML=`<div class="pg">${head(`${S.fy}年度　年間行事予定`)}${yearTable(B,true)}<div class="foot"><span>授業日数：${termLine(B)}</span><span>○＝休日の授業日</span></div></div>`;
+  $('#pagecss').textContent=`@page{size:${S.paper} landscape;margin:7mm}`;setTimeout(()=>window.print(),60)}
+
+/* ================= 書き出し用の行事一覧 ================= */
+function flatRows(B){
+  const[Y0,Y1]=yearRange(),rows=[];
+  const dayW=d=>d==='off'?'休み':d==='school'?'授業日':'';
+  for(const k in B.D)if(B.D[k].hol)rows.push({s:k,e:'',name:B.D[k].hol,cat:'祝日',m:true,y:true,day:S.jpHol==='off'?'休み':'',note:'',kind:'hol'});
+  S.breaks.forEach(b=>{if(b.name&&isDate(b.s)&&(b.e||b.s)>=Y0&&b.s<=Y1)rows.push({s:b.s,e:isDate(b.e)&&b.e>b.s?b.e:'',name:b.name,cat:'休業日',m:true,y:true,day:'休み',note:'',kind:'brk'})});
+  S.events.forEach(e=>{if(e.name&&isDate(e.s)&&(e.e||e.s)>=Y0&&e.s<=Y1)rows.push({s:e.s,e:isDate(e.e)&&e.e>e.s?e.e:'',name:e.name,cat:catName(e.cat),m:e.m,y:e.y,day:dayW(e.day),note:e.note||'',kind:'ev',id:e.id})});
+  for(const k in B.D)B.D[k].items.forEach(it=>{if(it.kind==='rule')rows.push({s:k,e:'',name:it.name,cat:catName(it.cat),m:it.m,y:it.y,day:'',note:'定例',kind:'rule',id:it.id})});
+  const ko={hol:0,brk:1,ev:2,rule:3};
+  return rows.sort((a,b)=>a.s<b.s?-1:a.s>b.s?1:ko[a.kind]-ko[b.kind])}
+
+/* ================= Excel（数式で連動） ================= */
+const XS=n=>n+25569;
+function crc32(b){let c,t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+async function deflateRaw(b){try{if(typeof CompressionStream==='undefined')return null;const cs=new CompressionStream('deflate-raw'),w=cs.writable.getWriter();w.write(b);w.close();return new Uint8Array(await new Response(cs.readable).arrayBuffer())}catch(e){return null}}
+async function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const[name,text]of files){const n=enc.encode(name),b=enc.encode(text),c=crc32(b),z=await deflateRaw(b),meth=z?8:0,body=z||b,h=new Uint8Array(30+n.length),v=new DataView(h.buffer);
+    v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);v.setUint16(8,meth,true);v.setUint32(14,c,true);v.setUint32(18,body.length,true);v.setUint32(22,b.length,true);v.setUint16(26,n.length,true);h.set(n,30);parts.push(h,body);
+    const d=new Uint8Array(46+n.length),w=new DataView(d.buffer);w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(8,0x0800,true);w.setUint16(10,meth,true);w.setUint32(16,c,true);w.setUint32(20,body.length,true);w.setUint32(24,b.length,true);w.setUint16(28,n.length,true);w.setUint32(42,off,true);d.set(n,46);cen.push(d);off+=h.length+body.length}
+  const cs=cen.reduce((a,x)=>a+x.length,0),e=new Uint8Array(22),ev=new DataView(e.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,cs,true);ev.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+const xe=v=>String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const colL=n=>{let s='';for(n++;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s};
+/* スタイル番号 */
+const ST={hd:1,tx:2,ce:3,dt:4,title:5,note:6,y:7,ysat:8,ysun:9,yoff:10,w:11,wsat:12,wsun:13,woff:14,m:15,msat:16,msun:17,moff:18,na:19,foot:20,dce:21,dsat:22,dsun:23,doff:24};
+const STYLES=`<numFmts count="1"><numFmt numFmtId="164" formatCode="yyyy/m/d"/></numFmts>
+<fonts count="8"><font><sz val="11"/><name val="Yu Gothic"/><family val="2"/></font><font><b/><sz val="10"/><name val="Yu Gothic"/><family val="2"/></font><font><b/><sz val="16"/><name val="Yu Gothic"/><family val="2"/></font><font><sz val="9"/><name val="Yu Gothic"/><family val="2"/></font><font><b/><sz val="9"/><color rgb="FFC62B20"/><name val="Yu Gothic"/><family val="2"/></font><font><b/><sz val="9"/><color rgb="FF1F5FBF"/><name val="Yu Gothic"/><family val="2"/></font><font><sz val="10"/><color rgb="FF666666"/><name val="Yu Gothic"/><family val="2"/></font><font><sz val="10"/><name val="Yu Gothic"/><family val="2"/></font></fonts>
+<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF1F3"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEAF2FF"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFECEC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6E8EA"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC9CDD1"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF8C8C8C"/></left><right style="thin"><color rgb="FF8C8C8C"/></right><top style="thin"><color rgb="FF8C8C8C"/></top><bottom style="thin"><color rgb="FF8C8C8C"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="25">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="7" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="7" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="164" fontId="7" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="6" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1" shrinkToFit="0"/></xf>
+<xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="5" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="7" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="7" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="7" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="7" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
+<xf numFmtId="0" fontId="3" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="5" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>`;
+function sheetXml(sh){
+  const rows=sh.rows.map((row,ri)=>{if(!row)return'';const r=ri+1,ht=(sh.ht&&sh.ht[r])||sh.dh;
+    return`<row r="${r}"${ht?` ht="${ht}" customHeight="1"`:''}>`+row.map((c,ci)=>{if(c==null)return'';if(typeof c!=='object')c={v:c};
+      const ref=colL(ci)+r,s=c.s!=null?` s="${c.s}"`:'';
+      if(c.f)return`<c r="${ref}"${s} t="str"><f t="array" ref="${ref}">${xe(c.f)}</f><v>${xe(c.v??'')}</v></c>`;
+      if(c.fn)return typeof c.v==='number'?`<c r="${ref}"${s}><f>${xe(c.fn)}</f><v>${c.v}</v></c>`:`<c r="${ref}"${s} t="str"><f>${xe(c.fn)}</f><v>${xe(c.v??'')}</v></c>`;
+      if(c.v==null||c.v==='')return`<c r="${ref}"${s}/>`;
+      if(typeof c.v==='number')return`<c r="${ref}"${s}><v>${c.v}</v></c>`;
+      return`<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${xe(c.v)}</t></is></c>`}).join('')+'</row>'}).join('');
+  const fz=sh.freeze?(()=>{const[c,r]=sh.freeze,tl=colL(c)+(r+1),ap=c&&r?'bottomRight':r?'bottomLeft':'topRight';return`<pane${c?` xSplit="${c}"`:''}${r?` ySplit="${r}"`:''} topLeftCell="${tl}" activePane="${ap}" state="frozen"/>`})():'';
+  const cols=sh.cols?`<cols>${sh.cols.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w.w??w}" customWidth="1"${w.hidden?' hidden="1"':''}/>`).join('')}</cols>`:'';
+  const mg=sh.merges&&sh.merges.length?`<mergeCells count="${sh.merges.length}">${sh.merges.map(m=>`<mergeCell ref="${m}"/>`).join('')}</mergeCells>`:'';
+  const dv=sh.dv&&sh.dv.length?`<dataValidations count="${sh.dv.length}">${sh.dv.map(d=>`<dataValidation type="list" allowBlank="1" showErrorMessage="0" sqref="${d.ref}"><formula1>${xe('"'+d.list.join(',')+'"')}</formula1></dataValidation>`).join('')}</dataValidations>`:'';
+  const pg=sh.page?`<pageMargins left="0.25" right="0.25" top="0.35" bottom="0.35" header="0.2" footer="0.2"/><pageSetup paperSize="${sh.page.size}" orientation="${sh.page.land?'landscape':'portrait'}" fitToWidth="1" fitToHeight="${sh.page.fh??1}"/>`:'';
+  return`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${sh.page?'<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>':''}<sheetViews><sheetView workbookViewId="0"${sh.tab?' tabSelected="1"':''}${sh.grid===false?' showGridLines="0"':''}>${fz}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="18"/>${cols}<sheetData>${rows}</sheetData>${mg}${dv}${pg}</worksheet>`}
+function xlsxBlob(sheets,names){
+  const D='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',RL='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const files=[['[Content_Types].xml',D+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',D+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',D+`<workbook xmlns="${NS}" xmlns:r="${RL}"><bookViews><workbookView activeTab="${Math.max(0,sheets.findIndex(s=>s.tab))}"/></bookViews><sheets>${sheets.map((s,i)=>`<sheet name="${xe(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets>${names&&names.length?`<definedNames>${names.map(([n,r])=>`<definedName name="${xe(n)}">${xe(r)}</definedName>`).join('')}</definedNames>`:''}<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
+    ['xl/_rels/workbook.xml.rels',D+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${RL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${RL}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',D+`<styleSheet xmlns="${NS}">${STYLES}</styleSheet>`]];
+  sheets.forEach((s,i)=>files.push([`xl/worksheets/sheet${i+1}.xml`,sheetXml(s)]));
+  return zipStore(files)}
+const LIST='行事一覧';
+function buildWorkbook(){
+  const B=build(),rows=flatRows(B),[Y0,Y1]=yearRange(),LAST=Math.max(500,rows.length+301);
+  /* 重い計算は行事一覧の隠し列（I〜L）で1行に1回だけ。日ごとのセルは比べるだけにして軽くする */
+  const NM=[['開始日','A'],['月間','E'],['年間','F'],['終了計','I'],['表示','J'],['長期','K'],['列','L']].map(([n,c])=>[n,`'${LIST}'!$${c}$2:$${c}$${LAST}`]);
+  const qn=n=>'"'+n.replace(/"/g,'""')+'"',names=S.cats.map(c=>c.name),OTHER=names.length+1;
+  const colOfCat=x=>x==='祝日'||x==='休業日'?1:names.includes(x)?names.indexOf(x)+1:OTHER;
+  const fml=(serial,which,col,first)=>`_xlfn.TEXTJOIN("・",TRUE,IF((開始日<=${serial})*(終了計>=${serial})*(${which==='E'?'月間':'年間'}="○")${first?'':`*((開始日=${serial})+(長期=0)>0)`}${col?`*(列=${col})`:''},表示,""))`;
+  const calc=(k,which,catPred,first)=>{const N=dn(k);return rows.filter(r=>{const a=dn(r.s),b=dn(r.e||r.s);return a<=N&&b>=N&&r[which]&&(first||a===N||b-a<7)&&catPred(r.cat)}).map(r=>{const a=dn(r.s),b=dn(r.e||r.s);return b-a>=7?`${r.name}（〜${md(r.e)}）`:r.name}).join('・')};
+  const sty=(I,base)=>base[I.cls]??base[''];
+  const ySt={'':ST.y,sat:ST.ysat,sun:ST.ysun,off:ST.yoff},wSt={'':ST.w,sat:ST.wsat,sun:ST.wsun,off:ST.woff},mSt={'':ST.m,sat:ST.msat,sun:ST.msun,off:ST.moff},dSt={'':ST.dce,sat:ST.dsat,sun:ST.dsun,off:ST.doff};
+  const sheets=[];
+  /* 使い方 */
+  const tot=B.cnt.reduce((a,b)=>a+b,0);
+  sheets.push({name:'使い方',grid:false,cols:[3,100],rows:[[null,{v:`${S.fy}年度　行事予定（ヨテイツナグで作成）${S.school?'　'+S.school:''}`,s:ST.title}],[],
+    ...[['■ 行事を足す・直すときは「行事一覧」シートだけ書きかえます。','「年間行事予定」と「4月」〜「3月」のシートは数式でつながっていて、自動で変わります（月間・年間のシートには直接書きこまないでください）。'],
+      ['■ 行事一覧の書き方',`行は下の空いている行に足します（${LAST}行目まで。並び順は自由。途中に「行の挿入」はしないでください）。I〜L列は自動計算用の隠し列です。開始日（例 2026/4/7）／終了日（何日か続くときだけ）／行事名／区分／月間・年間に載せるなら「○」／休み・授業日／メモ`],
+      ['■ 区分','月間シートの列になります：'+S.cats.map(c=>c.name).join('・')+'　（「祝日」「休業日」は先頭の列に入ります。ほかの区分名は「その他」の列へ）'],
+      ['■ 7日以上つづく行事','夏季休業などは、始まりの日と毎月1日に「夏季休業（〜8/31）」と出ます。'],
+      ['■ 使えるソフト','Microsoft 365・Excel 2019以降・Googleスプレッドシート（TEXTJOIN関数を使っています）。Excel 2016以前では数式が「#NAME?」になります。'],
+      ['■ 色と授業日数について',`土日・祝日・休業日の色と授業日数（${termLine(B).replace(/　／　/g,'、')}）は、書き出したときのアプリの設定で計算した値です。休業日を足したときは、アプリで入れ直して書き出すと色と日数もそろいます。`]].flatMap(([a,b])=>[[null,{v:a,s:ST.foot}],[null,{v:b,s:ST.note}],[]])],
+    ht:{4:34,7:34,10:34,13:34,16:34,19:34}});
+  /* 行事一覧 */
+  const catList=[...S.cats.map(c=>c.name),'祝日','休業日'];
+  const lr=[[...'開始日,終了日,行事名,区分,月間,年間,休み/授業日,メモ,（自動）終了,（自動）表示,（自動）7日以上,（自動）列'.split(',').map(v=>({v,s:ST.hd}))]];
+  const helpers=(r,rr)=>{const a=r?dn(r.s):0,b=r?dn(r.e||r.s):0,lg=r&&b-a>=7;
+    return[{fn:`IF(A${rr}="",0,IF(B${rr}="",A${rr},B${rr}))`,v:r?XS(b):0},{fn:`IF(A${rr}="","",IF(I${rr}-A${rr}>=7,C${rr}&"（〜"&MONTH(I${rr})&"/"&DAY(I${rr})&"）",C${rr}))`,v:r?(lg?`${r.name}（〜${md(r.e)}）`:r.name):''},
+      {fn:`IF(A${rr}="",0,IF(I${rr}-A${rr}>=7,1,0))`,v:lg?1:0},{fn:`IF(A${rr}="",0,IF(OR(D${rr}="祝日",D${rr}="休業日"),1,IFERROR(MATCH(D${rr},{${names.map(qn).join(',')}},0),${OTHER})))`,v:r?colOfCat(r.cat):0}]};
+  rows.forEach(r=>{const rr=lr.length+1;lr.push([{v:XS(dn(r.s)),s:ST.dt},{v:r.e?XS(dn(r.e)):'',s:ST.dt},{v:r.name,s:ST.tx},{v:r.cat,s:ST.ce},{v:r.m?'○':'',s:ST.ce},{v:r.y?'○':'',s:ST.ce},{v:r.day,s:ST.ce},{v:r.note,s:ST.tx},...helpers(r,rr)])});
+  while(lr.length<LAST){const rr=lr.length+1;lr.push([{s:ST.dt},{s:ST.dt},{s:ST.tx},{s:ST.ce},{s:ST.ce},{s:ST.ce},{s:ST.ce},{s:ST.tx},...helpers(null,rr)])}
+  sheets.push({name:LIST,cols:[12,12,30,14,6,6,11,22,{w:10,hidden:1},{w:20,hidden:1},{w:6,hidden:1},{w:6,hidden:1}],freeze:[0,1],rows:lr,page:{size:9,land:false,fh:0},
+    dv:[{ref:`D2:D${LAST}`,list:catList},{ref:`E2:F${LAST}`,list:['○']},{ref:`G2:G${LAST}`,list:['休み','授業日']}]});
+  /* 年間行事予定 */
+  const yr=[[{v:`${S.fy}年度　年間行事予定`,s:ST.title}],[{v:'日',s:ST.hd},...B.ms.flatMap(({y,m})=>[{v:`${m}月`+(m===1||m===S.startM?`（${y}）`:''),s:ST.hd},{s:ST.hd}])]];
+  for(let d=1;d<=31;d++){const row=[{v:d,s:ST.dce}];
+    for(const{y,m}of B.ms){if(d>dim(y,m)){row.push({s:ST.na},{s:ST.na});continue}
+      const k=ds(y,m,d),I=B.D[k],sr=XS(dn(k)),first=d===1;
+      row.push({v:WD[I.w],s:sty(I,wSt)},{f:fml(sr,'F',0,first),v:calc(k,'y',()=>true,first),s:sty(I,ySt)})}
+    yr.push(row)}
+  let run=0;
+  yr.push([{v:'授業',s:ST.foot},...B.cnt.flatMap(c=>[{v:c,s:ST.foot},{s:ST.foot}])]);
+  yr.push([{v:'累計',s:ST.foot},...B.cnt.flatMap(c=>[{v:run+=c,s:ST.foot},{s:ST.foot}])]);
+  yr.push([{v:`授業日数：${termLine(B)}　${S.school}`,s:ST.note}]);
+  const ym=['A1:Z1'.replace('Z',colL(24))];for(let i=0;i<12;i++){const c1=colL(1+i*2),c2=colL(2+i*2);ym.push(`${c1}2:${c2}2`,`${c1}34:${c2}34`,`${c1}35:${c2}35`)}
+  ym.push(`A36:${colL(24)}36`);
+  sheets.push({name:'年間行事予定',tab:true,cols:[4,...B.ms.flatMap(()=>[3.2,15])],freeze:[1,2],rows:yr,merges:ym,dh:30,ht:{1:26,2:20,34:18,35:18,36:18},page:{size:8,land:true}});
+  /* 月間シート */
+  B.ms.forEach(({y,m},mi)=>{
+    const cols=[...S.cats.map((c,ci)=>({name:c.name,col:ci+1})),{name:'その他',col:OTHER}].map(c=>({...c,pred:x=>colOfCat(x)===c.col}));
+    const mr=[[{v:`${y}年${m}月　行事予定`,s:ST.title}],[{v:`授業日数 ${B.cnt[mi]}日（累計 ${cum(B,mi)}日）　${S.school}`,s:ST.note}],[{v:'日',s:ST.hd},{v:'曜',s:ST.hd},...cols.map(c=>({v:c.name,s:ST.hd}))]];
+    for(let d=1;d<=dim(y,m);d++){const k=ds(y,m,d),I=B.D[k],sr=XS(dn(k)),first=d===1;
+      mr.push([{v:d,s:sty(I,dSt)},{v:WD[I.w],s:sty(I,dSt)},...cols.map(c=>({f:fml(sr,'E',c.col,first),v:calc(k,'m',c.pred,first),s:sty(I,mSt)}))])}
+    sheets.push({name:`${m}月`,cols:[4.5,4.5,...S.cats.map(()=>Math.max(18,Math.round(70/S.cats.length))),14],freeze:[2,3],rows:mr,dh:24,ht:{1:26,2:18,3:20},merges:[`A1:${colL(cols.length+1)}1`,`A2:${colL(cols.length+1)}2`],page:{size:9,land:false}})});
+  return xlsxBlob(sheets,NM)}
+async function exportXlsx(){dl(`${S.fy}年度_行事予定${S.school?'_'+S.school:''}.xlsx`,await buildWorkbook());toast('Excelを保存しました（「ダウンロード」にあります）。行事一覧を書きかえると月間・年間が自動で変わります')}
+
+/* ================= カレンダー・CSV ================= */
+function exportIcs(){
+  const B=build(),inclRule=$('#icsRule')?.checked!==false,rows=flatRows(B).filter(r=>r.kind==='ev'||r.kind==='brk'||(inclRule&&r.kind==='rule'));
+  const t=new Date(),stamp=`${t.getUTCFullYear()}${pad(t.getUTCMonth()+1)}${pad(t.getUTCDate())}T${pad(t.getUTCHours())}${pad(t.getUTCMinutes())}00Z`;
+  const ie=s=>String(s).replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n');
+  const fold=l=>{const out=[];let cur='',len=0;for(const ch of l){const b=new TextEncoder().encode(ch).length;if(len+b>73){out.push(cur);cur=' ';len=1}cur+=ch;len+=b}out.push(cur);return out.join('\r\n')};
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//yotei-tsunagu//JA','CALSCALE:GREGORIAN',`X-WR-CALNAME:${ie(`${S.school||'学校'} 行事予定 ${S.fy}年度`)}`];
+  rows.forEach((r,i)=>{L.push('BEGIN:VEVENT',`UID:${r.kind}-${r.id||i}-${r.s.replace(/-/g,'')}@yotei-tsunagu`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${r.s.replace(/-/g,'')}`,`DTEND;VALUE=DATE:${nd(dn(r.e||r.s)+1).replace(/-/g,'')}`,`SUMMARY:${ie(r.name)}`,`CATEGORIES:${ie(r.cat)}`);if(r.note)L.push(`DESCRIPTION:${ie(r.note)}`);L.push('TRANSP:TRANSPARENT','END:VEVENT')});
+  L.push('END:VCALENDAR');
+  dl(`${S.fy}年度_行事予定.ics`,new Blob([L.map(fold).join('\r\n')+'\r\n'],{type:'text/calendar'}));toast(`${rows.length}件をカレンダー用に保存しました`)}
+function exportCsv(){
+  const rows=flatRows(build()),q=v=>/[",\n]/.test(v)?`"${String(v).replace(/"/g,'""')}"`:v;
+  const L=[['開始日','終了日','曜日','行事名','区分','月間','年間','休み/授業日','メモ'],...rows.map(r=>[r.s.replace(/-/g,'/'),r.e?r.e.replace(/-/g,'/'):'',WD[dowOf(r.s)],r.name,r.cat,r.m?'○':'',r.y?'○':'',r.day,r.note])];
+  dl(`${S.fy}年度_行事一覧.csv`,new Blob(['\ufeff'+L.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv'}));toast('CSVを保存しました')}
+function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name.replace(/[\\/:*?"<>|]/g,'_');document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+
+/* ================= 起動 ================= */
+function init(){
+  load();
+  $('#evNames').innerHTML=NAMES.map(n=>`<option value="${n}">`).join('');
+  qLast.cat=S.cats[0]?.id;
+  render();
+  if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+if(typeof document!=='undefined'&&document.getElementById('main'))init();
+</script>
+</body>
+</html>
