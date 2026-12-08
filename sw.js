@@ -1,5 +1,5 @@
 // オフラインでも動くようにアプリ本体をキャッシュ（index.html を変えたら CACHE の番号を上げる）
-const CACHE='yotei-tsunagu-v1';
+const CACHE='yotei-tsunagu-v2';
 const ASSETS=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)));self.skipWaiting()});
 // 同じドメインのほかのアプリのキャッシュは消さない

@@ -250,6 +250,12 @@ function defaults(fy=fyNow()){
     cats:[{id:'c1',name:'学校行事',color:'#e4572e',m:true,y:true},{id:'c2',name:'学年・児童生徒',color:'#2f7de1',m:true,y:true},{id:'c3',name:'職員・会議',color:'#8a56d6',m:true,y:false},{id:'c4',name:'PTA・地域',color:'#1f9d63',m:true,y:true}],
     rules:[],events:[],tab:'setup',mon:-1,mode:'cat',paper:'A3'}}
 let S=defaults();
+const AUTUMN=fy=>({name:'秋季休業',s:`${fy}-10-10`,e:`${fy}-10-13`});
+function termSys(){const n=S.terms.map(t=>t.name).join(',');return n==='前期,後期'?'2':n==='1学期,2学期,3学期'?'3':''}
+function setTermSys(k){const fy=S.fy,a=AUTUMN(fy);
+  if(k==='2'){S.terms=[{id:uid(),name:'前期',s:`${fy}-04-06`,e:`${fy}-10-09`},{id:uid(),name:'後期',s:`${fy}-10-14`,e:`${fy+1}-03-24`}];
+    if(!S.breaks.some(b=>/秋/.test(b.name||'')))S.breaks.push({id:uid(),...a})}
+  else{S.terms=defaults(fy).terms;S.breaks=S.breaks.filter(b=>!(b.name===a.name&&b.s===a.s&&b.e===a.e))}}
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY)||'null');if(j&&j.v===1)S={...defaults(j.fy),...j}}catch(e){}}
 let saveT=0;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));const el=$('#saved');if(el){el.textContent='保存しました';clearTimeout(saveT);saveT=setTimeout(()=>el.textContent='',1600)}}catch(e){toast('保存できませんでした（ブラウザの容量や設定を確認してください）')}}
@@ -321,6 +327,7 @@ function vSetup(B){
   </div>
   <div class="card"><h2>② 学期と長期休業・休業日 <span class="sub">授業日数の計算と、月間・年間の灰色の日に使います</span></h2>
     <div class="lbl">学期 <span class="small muted">（期間外の日は授業日に数えません）</span></div>
+    <div class="row" style="margin-bottom:6px"><span class="seg">${[['3','3学期制'],['2','2学期制（前期・後期）']].map(([k,n])=>`<button class="${termSys()===k?'on':''}" data-act="tsys" data-v="${k}">${n}</button>`).join('')}</span><span class="small muted">押すと、よくある日付で学期を入れなおします。日付はあとで直せます。</span></div>
     ${S.terms.map((t,i)=>`<div class="prow"><input class="inp w9" data-arr="terms" data-i="${i}" data-k="name" value="${esc(t.name)}" placeholder="1学期">${dt('terms',i,'s',t.s)}<span class="til">〜</span>${dt('terms',i,'e',t.e)}<span class="small muted">${(B.termCnt.find(x=>x.name===t.name)||{}).c??''}日</span><button class="xbtn" data-act="del" data-arr="terms" data-i="${i}" title="消す">×</button></div>`).join('')}
     <button class="btn sm" data-act="add" data-arr="terms">＋ 学期を足す</button>
     <div class="lbl">長期休業・休業日 <span class="small muted">（夏季休業・開校記念日・現地の休日など）</span></div>
@@ -487,6 +494,9 @@ document.addEventListener('click',e=>{
     paper(){S.paper=v;commit()},
     jphol(){S.jpHol=v;commit()},
     sdow(){const i=+b.dataset.i;S.sdow=S.sdow.includes(i)?S.sdow.filter(x=>x!==i):[...S.sdow,i].sort();commit()},
+    tsys(){const k=b.dataset.v;if(termSys()===k)return;
+      if(S.terms.some(t=>t.name||t.s)&&!confirm(`学期を「${k==='2'?'前期・後期':'1〜3学期'}」に入れなおします。今の学期の名前と日付は置きかわります。よろしいですか？`))return;
+      setTermSys(k);commit();toast(k==='2'?'2学期制にしました（前期・後期、秋季休業を休業日に追加）。日付は学校に合わせて直してください':'3学期制にしました。日付は学校に合わせて直してください')},
     add(){const arr=b.dataset.arr;S[arr].push({id:uid(),name:'',s:'',e:''});commit()},
     del(){const arr=b.dataset.arr,i=+b.dataset.i,it=S[arr][i];if(it.name&&!confirm(`「${it.name}」を消しますか？`))return;S[arr].splice(i,1);commit()},
     addrule(){S.rules.push({id:uid(),name:'',cat:S.cats[0].id,dow:1,wk:[],s:'',e:'',skip:true,m:true,y:false});commit()},
