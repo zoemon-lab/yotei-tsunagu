@@ -1,0 +1,17 @@
+{
+  "name": "ヨテイツナグ｜月間・年間行事予定",
+  "short_name": "ヨテイツナグ",
+  "description": "年度・学期・休業日・定例行事と行事を一度入れると、月間行事予定と年間行事予定（授業日数つき）が自動でそろいます。連動Excel・印刷・カレンダー書き出し。データは端末の中だけ。",
+  "id": "/yotei-tsunagu/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f2f6f5",
+  "theme_color": "#0e9f8a",
+  "lang": "ja",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
