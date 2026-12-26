@@ -211,6 +211,64 @@ footer{text-align:center;margin-top:24px}
 
 <script>
 'use strict';
+/*OS 打ってすぐ別のらんやボタンを押しても、1回目で効くようにする
+  ・らんを出るときの作り直し（change → render）は、押し終わるまで待つ
+  ・作り直すときも、いま使っている物（押した相手・入ったばかりのらん・動かしているつまみや日付・打っている途中のらん）だけは消さずに残し、まわりを新しくする
+  ・残せないときは、新しい画面の同じ相手にとどけ直す。それもなければ、いままでどおり */
+(function(){const IH=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');if(!IH)return;
+let draw=null;try{if(typeof render==='function')draw=render}catch(e){}
+const on=(t,f,c=true)=>window.addEventListener(t,f,c);
+const FLD='input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]),textarea,select,[contenteditable]:not([contenteditable=false])',fld=e=>!!e&&e.nodeType===1&&e.matches(FLD);
+const typ=e=>fld(e)&&!/^(range|color|date|time|month|week|datetime-local|select-one|select-multiple)$/.test(e.type),knob=e=>/^(range|color|date|time|month|week|datetime-local)$/.test(e.target.type),use=e=>fld(e)&&e.tagName!=='SELECT'?e:null; // 字を打つらんか／つまみ・日付・時刻か（どれも、1つ動かすたびに change が来る）
+let hot=null,act=null,comp=false,press=null,out=false,ent=false,tab=false,wait=null,free=null; // 入ったばかりのらん（Tab で進んだ物も）／打っている途中のらん／変換中か／いまの押し／らんを出る途中か／Enterか／Tabか／待っている作り直し／残す仕かけをはずす関数
+const own=new WeakSet();Element.prototype.addEventListener=function(...a){own.add(this);return EventTarget.prototype.addEventListener.apply(this,a)}; // じかに聞き手をつけた物は残さない（作り直しのたびに二重につくため）
+const names=(e,w)=>[...e.attributes].filter(a=>/^(id|name|data-.+)$/.test(a.name)).map(a=>a.name+'='+(w&&a.name==='data-copy'&&a.value.length>30?'':a.value)).sort().join('|');
+// root の中の el を「名前のある親＋そこからの道すじ」で言いあらわし、別の中身から同じ物をさがす関数を返す。「コピー」ボタンが持っている長い文は、打った字で変わるので、見つからないときだけ中身のちがいを見ない（w）
+function spot(el,root,w){const path=[];let q=el;while(q!==root&&!names(q)){path.unshift([...q.parentNode.children].indexOf(q));q=q.parentNode}
+ const k=q===root?'':names(q,w),same=r=>[...r.querySelectorAll(q.tagName)].filter(e=>names(e,w)===k),L=k?same(root):[],i=L.indexOf(q),z=!w&&k&&k!==names(q,1)&&spot(el,root,1);
+ return r=>{const m=find(r);return m||z&&z(r)||null};
+ function find(r){let m=r;if(k){const C=same(r);if(C.length!==L.length)return null;m=C[i]}for(const j of path)m=m&&m.children[j];return m&&m.tagName===el.tagName&&m.type===el.type?m:null}}
+const attrs=(o,n)=>{for(const a of [...o.attributes])if(!n.hasAttribute(a.name)&&!(a.name==='open'&&o.tagName==='DETAILS'))o.removeAttribute(a.name);for(const a of n.attributes)if(o.getAttribute(a.name)!==a.value)o.setAttribute(a.name,a.value)};
+// p の中身を h に入れかえる。el とその親だけは、いまの物を残す
+function swap(p,h,el){const t=p.cloneNode(false);IH.set.call(t,h);const m=spot(el,p)(t);if(!m||el.tagName==='CANVAS')return false;const L=[];let o=el,n=m;
+ while(o!==p&&n!==t){if(o.tagName!==n.tagName||own.has(o))return false;L.push([o,n]);o=o.parentNode;n=n.parentNode}if(o!==p||n!==t)return false;
+ const f=fld(el),v=m.value,si=m.selectedIndex,ck=el.checked;if((!f||si!=null)&&el.innerHTML!==m.innerHTML)el.replaceChildren(...m.childNodes);
+ for(const [a,b] of L){const P=a.parentNode,Q=b.parentNode;while(a.previousSibling)a.previousSibling.remove();while(a.nextSibling)a.nextSibling.remove();while(Q.firstChild!==b)P.insertBefore(Q.firstChild,a);while(b.nextSibling)P.appendChild(b.nextSibling);attrs(a,b)}
+ if(el.tagName==='TEXTAREA'&&el.defaultValue!==m.defaultValue)el.defaultValue=m.defaultValue;if(si!=null){if(el.selectedIndex!==si)el.selectedIndex=si}else if(f&&v!=null&&el.value!==v&&!comp)el.value=v;if(ck!=null&&el.checked!==ck)el.checked=ck;return true}
+// el を残す仕かけをかける。free() ではずし、残った el か、新しい画面の同じ相手を返す
+function hold(el){if(free||!el||!el.isConnected||el===document.body||!document.body.contains(el))return;const U=[],at=spot(el,document.body);
+ for(let p=el.parentNode;p!==document.body;p=p.parentNode)U.push(p);
+ U.forEach(p=>Object.defineProperty(p,'innerHTML',{configurable:true,get(){return IH.get.call(p)},set(h){let ok=false;if(p.isConnected&&p.contains(el))try{ok=swap(p,h,el)}catch(e){}if(!ok)IH.set.call(p,h)}}));
+ free=()=>{free=null;U.forEach(p=>{delete p.innerHTML});return el.isConnected?el:at(document.body)}}
+function keep(el,f){if(free||!el)return f();const fo=document.activeElement===el;let s=null;try{s=[el.selectionStart,el.selectionEnd]}catch(e){}hold(el);
+ try{return f()}finally{const n=free?free():el;if(n!==el&&hot===el)hot=n;if(n&&fo){if(document.activeElement!==n)n.focus({preventScroll:true});if(s&&s[0]!=null&&!comp&&n.selectionStart!==s[0])try{n.setSelectionRange(...s)}catch(e){}}}}
+function flush(){if(!wait)return;const w=wait,x=scrollX,y=scrollY,a=document.activeElement;wait=null;keep(hot||a!==document.body&&a,()=>draw(...w));if(scrollX!==x||scrollY!==y)scrollTo(x,y)}
+function rest(){flush();if(free)free();press=null}
+if(draw)render=function(...a){if(out){if(!wait&&!press)setTimeout(rest,0);wait=a;return}wait=null;return keep(hot||(comp||!window.event)&&act===document.activeElement&&act,()=>draw(...a))}; // 打っている途中のらんを残すのは、変換中と、少しおくれて作り直すとき（タイマーなど）だけ
+// h の上に窓などがかぶさっているか（小さなお知らせは数えない）
+function cover(h,x,y){const r=h.getBoundingClientRect(),c=(v,a,b)=>Math.max(a+1,Math.min(b-1,v));let q=document.elementFromPoint(c(x,r.left,r.right),c(y,r.top,r.bottom));if(!q)return true;
+ for(;q&&!q.contains(h)&&!h.contains(q);q=q.parentElement){const b=q.getBoundingClientRect();if(q.tagName==='DIALOG'||b.width>innerWidth*.9&&b.height>innerHeight*.9)return true}return false}
+// 押し終わり：待たせた作り直しをして、押した相手に1回だけ click をとどける
+function fin(e){const p=press;if(!p)return;flush();const h=free?free():p.el,hit=!!e&&p.el.contains(e.target);press=null;if(!p.on||p.far&&!hit)return;
+ const f=fld(h),c=h&&h.closest('button,input,select,textarea'),no=!h||!!c&&c.disabled,a=document.activeElement,mv=h!==p.el||!hit&&!h.contains(document.elementFromPoint(p.x,p.y));if(f)hot=h;
+ if(mv&&h&&cover(h,p.x,p.y))return;if(e&&(mv||no)){e.stopImmediatePropagation();e.preventDefault()}if(no)return; // mv：入れかわった・ずれた・お知らせが重なった　no：なくなった・押せなくなった
+ if(mv&&!f){if(!p.b)h.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,composed:true,view:window,detail:1,clientX:p.x,clientY:p.y}));return}
+ if(f&&(a===document.body||a===p.a)){h.focus();try{h.setSelectionRange(h.value.length,h.value.length)}catch(x){}}}
+on('mousedown',e=>{if(press)rest();const a=document.activeElement,el=e.target;ent=tab=false;press={el,a,x:e.clientX,y:e.clientY,b:e.button,on:typ(a)&&!a.contains(el)};if(press.on)hold(el)});
+on('contextmenu',()=>{if(press)press.b=2});
+on('mouseup',e=>{const p=press;if(!p)return;p.far=Math.hypot(e.clientX-p.x,e.clientY-p.y)>9;setTimeout(()=>{if(press===p)fin(null)},0)});
+on('click',e=>{if(e.isTrusted&&!out)fin(e)});
+on('mousemove',e=>{if(press&&!e.buttons)rest()});
+['blur','dragend'].forEach(t=>on(t,e=>{if(press&&(e.target===window||t==='dragend'))rest()}));
+on('change',e=>{out=e.isTrusted&&!ent&&typ(e.target)&&document.activeElement!==e.target;if(out)setTimeout(()=>{out=false},0)});
+on('change',()=>{out=false},false);
+on('focusin',e=>{comp=false;if(!out)hot=tab||fld(e.target)?e.target:null});
+on('focusout',e=>{if(e.target===hot)hot=null;act=null;comp=false});
+on('keydown',e=>{ent=e.key==='Enter';tab=e.key==='Tab';hot=null;act=ent&&!e.isComposing&&e.keyCode!==229?null:use(e.target)});on('keyup',()=>{ent=false});
+on('input',e=>{hot=null;act=use(e.target)});on('compositionstart',e=>{hot=null;act=e.target;comp=true});on('compositionend',()=>{comp=false});
+['input','change'].forEach(t=>{on(t,e=>{if(knob(e)){hold(e.target);setTimeout(()=>{if(free&&!press)free()},0)}});on(t,e=>{if(free&&knob(e)&&!(press&&press.on))free()},false)});
+})();/*/OS*/
+
 /* ================= 基本 ================= */
 const KEY='yotei-tsunagu.v1';
 const WD=['日','月','火','水','木','金','土'];
